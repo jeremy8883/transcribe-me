@@ -1,0 +1,37 @@
+import { loadConfig } from './config.js';
+import { log, setLogLevel } from './log.js';
+import { buildRuntime } from './runtime.js';
+
+function main() {
+  let config;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
+  setLogLevel(config.LOG_LEVEL);
+
+  const rt = buildRuntime(config);
+  const recovered = rt.service.recover();
+  if (recovered) log.info({ count: recovered }, 're-queued unfinished jobs');
+  if (!config.STT_API_KEY) log.warn('STT_API_KEY is not set: only publisher transcripts will work');
+
+  const server = rt.app.listen(config.PORT, config.HOST, () => {
+    log.info({ host: config.HOST, port: config.PORT, sttModel: config.STT_MODEL, sttHost: new URL(config.STT_BASE_URL).host }, 'listening');
+  });
+  // Tool calls may hold a request open for up to ~50 s while waiting for a job.
+  server.requestTimeout = 120_000;
+  server.headersTimeout = 125_000;
+
+  const shutdown = (signal: string) => {
+    log.info({ signal }, 'shutting down');
+    server.close();
+    rt.close(); // in-flight jobs stay 'processing' and are re-queued on next start
+    setTimeout(() => process.exit(0), 500).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main();

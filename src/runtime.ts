@@ -1,0 +1,58 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Express } from 'express';
+import { createApp } from './app.js';
+import type { Config } from './config.js';
+import { Store } from './db.js';
+import { JobQueue, Semaphore } from './jobs.js';
+import { createMcpServer } from './mcp/server.js';
+import { runTranscriptJob } from './pipeline.js';
+import type { Http } from './resolve/http.js';
+import { TranscriptionService } from './service.js';
+import { OpenAiCompatibleStt, type SttClient } from './stt/client.js';
+
+export interface Runtime {
+  app: Express;
+  store: Store;
+  jobs: JobQueue;
+  service: TranscriptionService;
+  close(): void;
+}
+
+/** Build the whole server. `overrides` lets tests swap in fake HTTP / STT. */
+export function buildRuntime(config: Config, overrides: { fetch?: typeof fetch; stt?: SttClient | null } = {}): Runtime {
+  mkdirSync(join(config.DATA_DIR, 'audio'), { recursive: true });
+  const store = new Store(join(config.DATA_DIR, 'transcribe-me.sqlite'));
+  const http: Http = { fetch: overrides.fetch ?? fetch, userAgent: config.USER_AGENT };
+  const stt: SttClient | null =
+    overrides.stt !== undefined
+      ? overrides.stt
+      : config.STT_API_KEY
+        ? new OpenAiCompatibleStt({
+            baseUrl: config.STT_BASE_URL,
+            apiKey: config.STT_API_KEY,
+            model: config.STT_MODEL,
+            timeoutMs: config.STT_TIMEOUT_SECONDS * 1000,
+            fetch: overrides.fetch,
+          })
+        : null;
+  const sttSlots = new Semaphore(config.STT_CONCURRENCY);
+  const jobs = new JobQueue(config.MAX_CONCURRENT_JOBS, (id, signal) => runTranscriptJob({ config, store, http, stt, sttSlots }, id, signal));
+  const service = new TranscriptionService({ config, store, http, jobs, sttEnabled: stt !== null });
+  const app = createApp({
+    apiKey: config.API_KEY,
+    pathToken: config.PATH_TOKEN,
+    rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,
+    createMcpServer: () => createMcpServer({ config, store, http, jobs, service }),
+  });
+  return {
+    app,
+    store,
+    jobs,
+    service,
+    close() {
+      jobs.shutdown();
+      store.close();
+    },
+  };
+}

@@ -294,13 +294,20 @@ export class Store {
       .map((r) => r.id);
   }
 
-  markQueued(id: string): void {
+  /**
+   * Reset a transcript to queued. `resetUsage` clears its recorded STT minutes so a retry reserves
+   * budget again; restart recovery keeps them so an interrupted job isn't charged twice.
+   */
+  markQueued(id: string, opts: { resetUsage?: boolean; requestedLanguage?: string | null } = {}): void {
     this.db
       .prepare(
         `UPDATE transcripts SET status = 'queued', error = NULL, progress_done = 0, progress_total = 0,
-           started_at = NULL, completed_at = NULL WHERE id = ?`,
+           started_at = NULL, completed_at = NULL,
+           stt_minutes = CASE WHEN ? THEN 0 ELSE stt_minutes END,
+           requested_language = CASE WHEN ? THEN ? ELSE requested_language END
+         WHERE id = ?`,
       )
-      .run(id);
+      .run(opts.resetUsage ? 1 : 0, opts.requestedLanguage !== undefined ? 1 : 0, opts.requestedLanguage ?? null, id);
   }
 
   markProcessing(id: string): void {
