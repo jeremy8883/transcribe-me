@@ -106,11 +106,9 @@ describe('end to end over MCP', () => {
   });
   afterAll(() => s.close());
 
-  it('lists tools and the key_takeaways prompt', async () => {
+  it('lists the tools', async () => {
     const tools = (await s.client.listTools()).tools.map((t) => t.name).sort();
     expect(tools).toEqual(['delete_transcript', 'get_transcript', 'list_episodes', 'list_transcripts', 'resolve_link', 'search_transcripts', 'transcribe']);
-    const prompt = await s.client.getPrompt({ name: 'key_takeaways', arguments: { transcript_id: 'tr_x' } });
-    expect((prompt.messages[0]!.content as { text: string }).text).toMatch(/sponsor/i);
   });
 
   it('lists episodes from a feed', async () => {

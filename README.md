@@ -21,8 +21,6 @@ This server **only** finds, fetches, transcribes, stores and serves transcripts.
 | `list_transcripts(limit=20, status?)` | Stored transcripts, newest first |
 | `delete_transcript(id)` | Delete a transcript and any cached audio |
 
-There's also one prompt, `key_takeaways`, which tells Claude to extract concrete claims and advice with timestamps, grouped by topic, skipping banter and ads, with sponsor reads flagged.
-
 ## Setup
 
 You need Docker with Compose, a domain on Cloudflare (for the tunnel), and an STT API key ([Groq](https://console.groq.com/keys) by default).
@@ -155,7 +153,7 @@ src/
   config.ts, db.ts        env config, SQLite + FTS5 store
   service.ts, jobs.ts     transcribe orchestration + cache + guardrails; in-process job queue
   pipeline.ts             publisher transcript → download → encode → chunk → STT → stitch
-  mcp/                    tool definitions, response rendering, key_takeaways prompt
+  mcp/                    tool definitions, response rendering
   resolve/                Apple, Spotify, Pocket Casts, RSS, direct audio; iTunes client; fuzzy matching
   transcripts/            formats/windowing/pagination, chunk stitching, publisher transcript parsing
   audio/                  download + reusable ffmpeg helpers (cut/concat, for a future "good bits" feed)

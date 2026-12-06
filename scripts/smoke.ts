@@ -45,8 +45,6 @@ const field = (text: string, key: string) => new RegExp(`^${key}: (.*)$`, 'm').e
 
 const tools = (await client.listTools()).tools.map((t) => t.name);
 console.log('tools:', tools.join(', '));
-const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
-console.log('prompts:', prompts.join(', '));
 
 const resolved = await call('resolve_link', { url: episodeUrl });
 const feed = field(resolved, 'feed_url');

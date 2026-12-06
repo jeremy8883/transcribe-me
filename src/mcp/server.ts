@@ -12,7 +12,6 @@ import { ResolveError } from '../resolve/types.js';
 import { GuardrailError, type TranscriptionService } from '../service.js';
 import { block, date, describeEpisode, describeShow, dur, renderTranscript } from './render.js';
 import { hms } from '../transcripts/format.js';
-import { KEY_TAKEAWAYS_PROMPT } from './prompts.js';
 
 export interface McpDeps {
   config: Config;
@@ -283,17 +282,6 @@ export function createMcpServer(deps: McpDeps): McpServer {
     }),
   );
 
-  server.registerPrompt(
-    'key_takeaways',
-    {
-      title: 'Key takeaways',
-      description: 'Extract concrete claims, advice and insights (with timestamps) from a transcript.',
-      argsSchema: { transcript_id: z.string().optional().describe('Transcript id; omit to use the one in the conversation') },
-    },
-    ({ transcript_id }) => ({
-      messages: [{ role: 'user', content: { type: 'text', text: KEY_TAKEAWAYS_PROMPT(transcript_id) } }],
-    }),
-  );
 
   return server;
 }

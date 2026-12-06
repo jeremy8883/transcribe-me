@@ -101,7 +101,7 @@ export function renderTranscript(
         ? 'No speech in that time window. Try a wider window.'
         : windowed
           ? 'This is all of the requested window.'
-          : 'This is the complete transcript. For key takeaways, follow the key_takeaways prompt guidance (concrete claims with timestamps).';
+          : 'This is the complete transcript.';
 
   return block(
     {
