@@ -46,7 +46,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
     // Only report which variables are wrong and why, never their values.
-    const problems = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
+    const problems = parsed.error.issues
+      .map((i) => {
+        const name = i.path.join('.');
+        const missing = env[name] === undefined || env[name] === '';
+        return missing
+          ? `  ${name} is required. Set it in .env, or as ${name.toLowerCase()} in the Home Assistant add-on's Configuration tab.`
+          : `  ${name}: ${i.message}`;
+      })
+      .join('\n');
     throw new Error(`Invalid configuration:\n${problems}`);
   }
   if (parsed.data.API_KEY === parsed.data.PATH_TOKEN) {

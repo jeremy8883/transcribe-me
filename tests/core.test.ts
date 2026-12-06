@@ -24,6 +24,10 @@ describe('config', () => {
     }
   });
 
+  it('says where to set missing secrets', () => {
+    expect(() => loadConfig({})).toThrow(/API_KEY is required\. Set it in \.env, or as api_key in the Home Assistant add-on's Configuration tab/);
+  });
+
   it('rejects identical secrets and non-url-safe path tokens', () => {
     expect(() => loadConfig({ API_KEY, PATH_TOKEN: API_KEY })).toThrow(/different/);
     expect(() => loadConfig({ API_KEY, PATH_TOKEN: 'a/b'.repeat(20) })).toThrow(/URL-safe/);
