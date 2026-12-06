@@ -230,7 +230,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
         return text(block({ matches: 0, next: 'No matches. Try fewer or different words; only completed transcripts are searchable.' }));
       }
       const list = hits
-        .map((h, i) => `${i + 1}. ${h.show_title ?? ''}${h.show_title ? ' — ' : ''}${h.title ?? '(untitled)'}\n   transcript_id: ${h.transcript_id} at ${hms(h.start)}\n   «…» ${h.snippet}`)
+        .map((h, i) => `${i + 1}. ${h.show_title ?? ''}${h.show_title ? ' — ' : ''}${h.title ?? '(untitled)'}\n   transcript_id: ${h.transcript_id} at ${hms(h.start)}\n   ${h.snippet}`)
         .join('\n');
       return text(
         block(

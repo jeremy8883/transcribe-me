@@ -2,6 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { describeFetchError } from '../resolve/http.js';
 
 export class DownloadError extends Error {
   constructor(message: string) {
@@ -63,7 +64,7 @@ export async function downloadToFile(url: string, dst: string, opts: DownloadOpt
     if (err instanceof DownloadError) throw err;
     if (idle.signal.aborted && idle.signal.reason instanceof DownloadError) throw idle.signal.reason;
     if (opts.signal?.aborted) throw err;
-    throw new DownloadError(`Audio download failed: ${(err as Error).message}`);
+    throw new DownloadError(`Audio download failed: ${describeFetchError(err)}`);
   } finally {
     clearTimeout(timer);
   }

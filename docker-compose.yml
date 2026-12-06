@@ -1,0 +1,23 @@
+services:
+  transcribe-me:
+    build: .
+    image: transcribe-me:latest
+    container_name: transcribe-me
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+    # Only reachable from this host; the public entry point is the Cloudflare Tunnel.
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # Cloudflare Tunnel (see README). Uncomment once you've created a tunnel and put its token in .env.
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   container_name: transcribe-me-tunnel
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+  #   depends_on:
+  #     - transcribe-me

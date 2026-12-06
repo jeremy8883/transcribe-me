@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
 import type { Express } from 'express';
 import { createApp } from './app.js';
@@ -18,6 +19,11 @@ export interface Runtime {
   service: TranscriptionService;
   close(): void;
 }
+
+// Node's "happy eyeballs" gives each address only 250 ms to connect before trying the next, and
+// fails outright if all are slower. From high-latency locations (e.g. Australia → EU/US podcast
+// hosts) that makes fetch fail with ETIMEDOUT against perfectly healthy servers.
+setDefaultAutoSelectFamilyAttemptTimeout(2500);
 
 /** Build the whole server. `overrides` lets tests swap in fake HTTP / STT. */
 export function buildRuntime(config: Config, overrides: { fetch?: typeof fetch; stt?: SttClient | null } = {}): Runtime {

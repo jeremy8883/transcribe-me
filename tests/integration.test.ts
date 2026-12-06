@@ -34,6 +34,9 @@ function feedXml(o: string) {
     <podcast:transcript url="${o}/t/gt-1.vtt" type="text/vtt" language="en"/></item>
   <item><title>Marathon</title><guid>gt-2</guid><itunes:duration>5:00:00</itunes:duration>
     <enclosure url="${o}/audio/long.mp3" type="audio/mpeg" length="1"/></item>
+  <item><title>Broken transcript</title><guid>gt-4</guid>
+    <enclosure url="${o}/audio/broken.mp3" type="audio/mpeg" length="1"/>
+    <podcast:transcript url="${o}/t/missing.vtt" type="text/vtt"/></item>
   <item><title>No transcript</title><guid>gt-3</guid>
     <enclosure url="${o}/audio/ep.mp3?tracking=1" type="audio/mpeg" length="1"/></item>
 </channel></rss>`;
@@ -280,6 +283,10 @@ describe('job behaviour', () => {
       expect(r.text).toMatch(/STT_API_KEY/);
       const pub = await s.call('transcribe', { url: `${origin}/feed.xml`, episode_guid: 'gt-1' });
       expect(field(pub.text, 'method')).toBe('publisher');
+      // A publisher transcript that can't be fetched is reported as such, not as "no transcript".
+      const broken = await s.call('transcribe', { url: `${origin}/feed.xml`, episode_guid: 'gt-4', wait_seconds: 10 });
+      expect(field(broken.text, 'status')).toBe('failed');
+      expect(field(broken.text, 'error')).toMatch(/publisher's transcript couldn't be used \(text\/vtt: HTTP 404\)/);
     } finally {
       await s.close();
     }

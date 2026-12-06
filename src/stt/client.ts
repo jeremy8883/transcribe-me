@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Segment } from '../transcripts/types.js';
 import { log } from '../log.js';
+import { describeFetchError } from '../resolve/http.js';
 
 export class SttError extends Error {
   constructor(
@@ -76,7 +77,7 @@ export class OpenAiCompatibleStt implements SttClient {
         failure = await errorFor(res);
       } catch (err) {
         if (opts.signal?.aborted) throw err;
-        failure = err instanceof SttError ? err : new SttError(`STT request failed: ${(err as Error).message}`, true);
+        failure = err instanceof SttError ? err : new SttError(`STT request failed: ${describeFetchError(err)}`, true);
       }
 
       if (!failure.retryable || attempt >= maxAttempts) throw failure;

@@ -56,11 +56,18 @@ export async function runTranscriptJob(deps: PipelineDeps, id: string, signal: A
   const started = Date.now();
 
   try {
-    const fromPublisher = await tryPublisherTranscript(deps, ep, t.requested_language, signal);
+    const publisherErrors: string[] = [];
+    const fromPublisher = await tryPublisherTranscript(deps, ep, t.requested_language, signal, publisherErrors);
     if (fromPublisher) {
       store.completeTranscript(id, { method: 'publisher', ...fromPublisher });
       log.info({ method: 'publisher', segments: fromPublisher.segments.length, ms: Date.now() - started }, 'transcript complete');
       return;
+    }
+    if (!deps.stt && publisherErrors.length > 0) {
+      throw new JobError(
+        `The publisher's transcript couldn't be used (${publisherErrors.join('; ')}) and speech-to-text isn't configured. ` +
+          'Try transcribe again later in case the problem was temporary.',
+      );
     }
     const result = await transcribeWithStt(deps, id, ep, t.requested_language, t.stt_minutes > 0, signal);
     if (!store.getTranscript(id)) return; // deleted mid-run
@@ -87,6 +94,7 @@ async function tryPublisherTranscript(
   ep: EpisodeRow,
   language: string | null,
   signal: AbortSignal,
+  errors: string[],
 ): Promise<{ segments: { start: number; end: number; text: string }[]; hasTimestamps: boolean; language: string | null } | null> {
   const refs = rankTranscriptRefs(JSON.parse(ep.publisher_transcripts) as PublisherTranscriptRef[], language);
   for (const ref of refs) {
@@ -96,7 +104,9 @@ async function tryPublisherTranscript(
       if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
       const parsed = parsePublisherTranscript(r.text, kindOf(ref)!);
       if (parsed.segments.length > 0) return { ...parsed, language: ref.language ?? null };
+      errors.push(`${ref.type || 'transcript'} file was empty`);
     } catch (err) {
+      errors.push(`${ref.type || 'transcript'}: ${(err as Error).message}`);
       log.warn({ type: ref.type, err: (err as Error).message }, 'publisher transcript unusable, trying next option');
     }
   }

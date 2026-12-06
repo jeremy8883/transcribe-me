@@ -15,20 +15,34 @@ export interface TextResponse {
   text: string;
 }
 
+/** fetch() hides the real reason ("fetch failed"); dig out the cause (ECONNRESET, cert errors, ...). */
+export function describeFetchError(err: unknown): string {
+  const e = err as Error & { cause?: { code?: string; message?: string } };
+  const cause = e.cause?.code ?? e.cause?.message;
+  return cause && !e.message.includes(cause) ? `${e.message} (${cause})` : e.message;
+}
+
 export async function getText(http: Http, url: string, opts: { accept?: string; maxBytes?: number } = {}): Promise<TextResponse> {
-  let res: Response;
-  try {
-    res = await http.fetch(url, {
-      headers: { 'user-agent': http.userAgent, accept: opts.accept ?? '*/*' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(http.timeoutMs ?? 20_000),
-    });
-  } catch (err) {
-    throw new ResolveError(
-      'fetch_failed',
-      `Could not fetch ${new URL(url).host}: ${(err as Error).message}`,
-      'Check the link is reachable and try again.',
-    );
+  let res: Response | undefined;
+  // One retry for network-level failures (resets, DNS blips); HTTP error statuses are not retried.
+  for (let attempt = 1; !res; attempt++) {
+    try {
+      res = await http.fetch(url, {
+        headers: { 'user-agent': http.userAgent, accept: opts.accept ?? '*/*' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(http.timeoutMs ?? 20_000),
+      });
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
+      throw new ResolveError(
+        'fetch_failed',
+        `Could not fetch ${new URL(url).host}: ${describeFetchError(err)}`,
+        'Check the link is reachable and try again.',
+      );
+    }
   }
   const maxBytes = opts.maxBytes ?? 20 * 1024 * 1024;
   const len = Number(res.headers.get('content-length') ?? 0);
