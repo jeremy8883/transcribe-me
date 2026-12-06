@@ -23,24 +23,32 @@ This server **only** finds, fetches, transcribes, stores and serves transcripts.
 
 ## Setup
 
-You need Docker with Compose, a domain on Cloudflare (for the tunnel), and an STT API key ([Groq](https://console.groq.com/keys) by default).
+You need a domain on Cloudflare (for the tunnel) and an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
+
+Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it and update the connector in Claude.
+
+### Option A: Home Assistant OS add-on
+
+The image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. Home Assistant only pulls it; nothing builds on the device.
+
+1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
+2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `path_token` and `stt_api_key`, then start it.
+3. It listens on host port **8787**. In the Cloudflared add-on, add a hostname whose service is `http://homeassistant:8787`.
+
+Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
+
+**Releasing an update:** bump `version` in `homeassistant/config.yaml` and push to `master`. Wait for the **Build image** workflow to go green, then click Update on the add-on (or reload the store first: **App store → ⋮ → Check for updates**). Pushes without a version bump only update the `:latest` tag, which Home Assistant ignores.
+
+### Option B: Docker Compose
 
 ```sh
-git clone <this repo> transcribe-me && cd transcribe-me
-cp .env.example .env
-
-# Generate the two secrets and paste them into .env
-openssl rand -hex 32   # → API_KEY
-openssl rand -hex 32   # → PATH_TOKEN
-
-# Add your STT key (STT_API_KEY=...), then:
+git clone https://github.com/jeremy8883/transcribe-me && cd transcribe-me
+cp .env.example .env   # paste in API_KEY, PATH_TOKEN and STT_API_KEY
 docker compose up -d --build
 curl http://127.0.0.1:8080/healthz      # {"ok":true}
 ```
 
-Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`. The container runs as uid 1000. If your host user has a different uid, run `sudo chown 1000:1000 data` once.
-
-Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it in `.env`, run `docker compose up -d`, and update the connector in Claude.
+Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
 
 ### Without STT
 
@@ -148,6 +156,7 @@ Layout:
 ```
 src/
   main.ts, runtime.ts     entrypoint, wiring
+  haOptions.ts            maps Home Assistant add-on options to env vars
   app.ts, auth.ts         Express app, auth middleware (OAuth seam), healthz
   ratelimit.ts, log.ts    token-bucket limiter, JSON logging with request ids
   config.ts, db.ts        env config, SQLite + FTS5 store
@@ -160,6 +169,8 @@ src/
   stt/                    OpenAI-compatible STT client with retries
 tests/                    vitest; fixtures/ are recorded Apple/Spotify/iTunes/RSS responses
 scripts/smoke.ts          calls every tool against a running server
+homeassistant/            Home Assistant add-on manifest (pulls the prebuilt image)
+.github/workflows/        tests, then builds + publishes the multi-arch image to ghcr.io
 ```
 
 ### Adding OAuth later

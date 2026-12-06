@@ -3,6 +3,8 @@ dist
 data
 .env
 .git
+.github
 tests
 scripts
+homeassistant
 *.log

@@ -1,0 +1,80 @@
+name: Build image
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/jeremy8883/transcribe-me
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read add-on version
+        id: version
+        run: |
+          v=$(sed -nE 's/^version: *"?([^"]+)"?.*/\1/p' homeassistant/config.yaml)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Home Assistant pulls :<version>. Never overwrite a published version tag:
+      # code pushed without a version bump only updates :latest and :sha-*.
+      - name: Choose tags
+        id: tags
+        run: |
+          tags="${IMAGE}:latest,${IMAGE}:sha-${GITHUB_SHA::7}"
+          if docker buildx imagetools inspect "${IMAGE}:${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "::notice::${{ steps.version.outputs.version }} already published; bump homeassistant/config.yaml version to release to Home Assistant."
+          else
+            tags="${tags},${IMAGE}:${{ steps.version.outputs.version }}"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

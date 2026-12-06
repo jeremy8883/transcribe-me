@@ -1,10 +1,12 @@
 import { loadConfig } from './config.js';
+import { applyHaOptions } from './haOptions.js';
 import { log, setLogLevel } from './log.js';
 import { buildRuntime } from './runtime.js';
 
 function main() {
   let config;
   try {
+    applyHaOptions();
     config = loadConfig();
   } catch (err) {
     console.error((err as Error).message);

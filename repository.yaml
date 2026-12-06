@@ -1,0 +1,5 @@
+# Lets Home Assistant use this GitHub repo as an add-on repository.
+# Settings → Apps → App store → ⋮ → Repositories → add https://github.com/jeremy8883/transcribe-me
+name: Transcribe Me
+url: https://github.com/jeremy8883/transcribe-me
+maintainer: jeremy8883

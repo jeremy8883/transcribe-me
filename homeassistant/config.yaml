@@ -1,0 +1,48 @@
+# Home Assistant add-on manifest. The Supervisor pulls the prebuilt image
+# ghcr.io/jeremy8883/transcribe-me:<version> (built by .github/workflows/image.yml);
+# nothing is built on the device.
+#
+# To release: bump `version` here, push to master, wait for the "Build image"
+# workflow to go green, then update the add-on in Home Assistant.
+name: Transcribe Me
+version: "1.0.0"
+slug: transcribe_me
+description: Podcast transcription MCP server for Claude
+url: https://github.com/jeremy8883/transcribe-me
+arch:
+  - aarch64
+  - amd64
+image: ghcr.io/jeremy8883/transcribe-me
+# The image has its own init (tini).
+init: false
+startup: application
+boot: auto
+# Exposed on the host so the Cloudflared add-on can reach it (http://homeassistant:8787).
+ports:
+  8080/tcp: 8787
+ports_description:
+  8080/tcp: MCP server (point the Cloudflare tunnel here)
+# Each option becomes the upper-case environment variable of the same name.
+# See the README for what they do.
+options:
+  api_key: ""
+  path_token: ""
+  stt_api_key: ""
+  stt_base_url: https://api.groq.com/openai/v1
+  stt_model: whisper-large-v3
+  max_episode_minutes: 240
+  max_stt_minutes_per_day: 600
+  max_concurrent_jobs: 2
+  keep_audio: false
+  log_level: info
+schema:
+  api_key: password
+  path_token: password
+  stt_api_key: password?
+  stt_base_url: url
+  stt_model: str
+  max_episode_minutes: int(1,)
+  max_stt_minutes_per_day: int(0,)
+  max_concurrent_jobs: int(1,)
+  keep_audio: bool
+  log_level: list(fatal|error|warn|info|debug|trace|silent)
