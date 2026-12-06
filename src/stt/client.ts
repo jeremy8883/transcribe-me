@@ -1,16 +1,15 @@
 import { openAsBlob } from 'node:fs';
 import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Segment } from '../transcripts/types.js';
-import { log } from '../log.js';
-import { describeFetchError } from '../resolve/http.js';
+import type { Segment } from '../transcripts/types.ts';
+import { log } from '../log.ts';
+import { describeFetchError } from '../resolve/http.ts';
 
 export class SttError extends Error {
-  constructor(
-    message: string,
-    readonly retryable: boolean,
-  ) {
+  readonly retryable: boolean;
+  constructor(message: string, retryable: boolean) {
     super(message);
+    this.retryable = retryable;
     this.name = 'SttError';
   }
 }
@@ -45,7 +44,9 @@ interface VerboseJson {
  * self-hosted faster-whisper servers, ...). Requests segment-level timestamps via verbose_json.
  */
 export class OpenAiCompatibleStt implements SttClient {
-  constructor(private readonly cfg: SttConfig) {
+  private readonly cfg: SttConfig;
+  constructor(cfg: SttConfig) {
+    this.cfg = cfg;
     if (/gpt-4o.*transcribe/i.test(cfg.model)) {
       // These models don't support verbose_json/segment timestamps.
       throw new Error(`STT_MODEL "${cfg.model}" doesn't return segment timestamps; use whisper-1 or a Whisper large-v3 model.`);

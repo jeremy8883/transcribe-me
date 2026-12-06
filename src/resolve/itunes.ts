@@ -1,4 +1,4 @@
-import { getJson, type Http } from './http.js';
+import { getJson, type Http } from './http.ts';
 
 const BASE = 'https://itunes.apple.com';
 

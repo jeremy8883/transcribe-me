@@ -60,13 +60,15 @@ export type ResolveErrorCode =
 
 /** A resolution failure with a reason the model can relay and a suggestion for what to try next. */
 export class ResolveError extends Error {
-  constructor(
-    readonly code: ResolveErrorCode,
-    message: string,
-    readonly hint: string,
-    readonly candidates: string[] = [],
-  ) {
+  readonly code: ResolveErrorCode;
+  readonly hint: string;
+  readonly candidates: string[];
+
+  constructor(code: ResolveErrorCode, message: string, hint: string, candidates: string[] = []) {
     super(message);
+    this.code = code;
+    this.hint = hint;
+    this.candidates = candidates;
     this.name = 'ResolveError';
   }
 }

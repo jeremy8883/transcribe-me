@@ -1,10 +1,13 @@
 import { EventEmitter } from 'node:events';
-import { log, logContext } from './log.js';
+import { log, logContext } from './log.ts';
 
 /** Counting semaphore, used to cap concurrent STT requests across all jobs. */
 export class Semaphore {
   private waiting: (() => void)[] = [];
-  constructor(private available: number) {}
+  private available: number;
+  constructor(available: number) {
+    this.available = available;
+  }
 
   async use<T>(fn: () => Promise<T>): Promise<T> {
     if (this.available > 0) this.available--;
@@ -30,10 +33,12 @@ export class JobQueue {
   private readonly running = new Map<string, AbortController>();
   private readonly events = new EventEmitter();
 
-  constructor(
-    private readonly concurrency: number,
-    private readonly runner: JobRunner,
-  ) {
+  private readonly concurrency: number;
+  private readonly runner: JobRunner;
+
+  constructor(concurrency: number, runner: JobRunner) {
+    this.concurrency = concurrency;
+    this.runner = runner;
     this.events.setMaxListeners(0);
   }
 

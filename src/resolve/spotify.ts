@@ -1,6 +1,6 @@
-import { getText, parsePageMeta, type Http } from './http.js';
-import { findShows, resolveByTitles } from './common.js';
-import { ResolveError, type Resolved } from './types.js';
+import { getText, parsePageMeta, type Http } from './http.ts';
+import { findShows, resolveByTitles } from './common.ts';
+import { ResolveError, type Resolved } from './types.ts';
 
 export function isSpotifyUrl(u: URL): boolean {
   return u.hostname === 'open.spotify.com' || u.hostname === 'spotify.link' || u.hostname === 'spotify.app.link';

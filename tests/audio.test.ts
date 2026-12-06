@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import { statSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { cut, encodeForStt, probeDuration, run } from '../src/audio/ffmpeg.js';
-import { DownloadError, downloadToFile } from '../src/audio/download.js';
-import { OpenAiCompatibleStt, SttError, parseVerboseJson } from '../src/stt/client.js';
-import { listen, tempDir } from './helpers.js';
-import { startFakeStt } from './fakeStt.js';
+import { cut, encodeForStt, probeDuration, run } from '../src/audio/ffmpeg.ts';
+import { DownloadError, downloadToFile } from '../src/audio/download.ts';
+import { OpenAiCompatibleStt, SttError, parseVerboseJson } from '../src/stt/client.ts';
+import { listen, tempDir } from './helpers.ts';
+import { startFakeStt } from './fakeStt.ts';
 
 const dir = tempDir('audio-test-');
 const src = join(dir, 'tone.wav');

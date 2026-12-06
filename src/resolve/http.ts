@@ -1,5 +1,5 @@
 import { parse } from 'node-html-parser';
-import { ResolveError } from './types.js';
+import { ResolveError } from './types.ts';
 
 /** Injectable HTTP dependency so resolvers can be tested against recorded fixtures. */
 export interface Http {

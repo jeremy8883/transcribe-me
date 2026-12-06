@@ -1,16 +1,16 @@
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import type { Config } from './config.js';
-import type { EpisodeRow, Store } from './db.js';
-import { log } from './log.js';
-import { DownloadError, downloadToFile } from './audio/download.js';
-import { FfmpegError, cut, encodeForStt, extensionFor, probeDuration } from './audio/ffmpeg.js';
-import { getText, type Http } from './resolve/http.js';
-import { ResolveError, type PublisherTranscriptRef } from './resolve/types.js';
-import { SttError, type SttClient } from './stt/client.js';
-import { kindOf, parsePublisherTranscript, rankTranscriptRefs } from './transcripts/publisher.js';
-import { planChunks, stitchChunks, type ChunkResult } from './transcripts/stitch.js';
-import type { Semaphore } from './jobs.js';
+import type { Config } from './config.ts';
+import type { EpisodeRow, Store } from './db.ts';
+import { log } from './log.ts';
+import { DownloadError, downloadToFile } from './audio/download.ts';
+import { FfmpegError, cut, encodeForStt, extensionFor, probeDuration } from './audio/ffmpeg.ts';
+import { getText, type Http } from './resolve/http.ts';
+import { ResolveError, type PublisherTranscriptRef } from './resolve/types.ts';
+import { SttError, type SttClient } from './stt/client.ts';
+import { kindOf, parsePublisherTranscript, rankTranscriptRefs } from './transcripts/publisher.ts';
+import { planChunks, stitchChunks, type ChunkResult } from './transcripts/stitch.ts';
+import type { Semaphore } from './jobs.ts';
 
 export interface PipelineDeps {
   config: Config;

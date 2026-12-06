@@ -1,7 +1,7 @@
-import { loadConfig } from './config.js';
-import { applyHaOptions } from './haOptions.js';
-import { log, setLogLevel } from './log.js';
-import { buildRuntime } from './runtime.js';
+import { loadConfig } from './config.ts';
+import { applyHaOptions } from './haOptions.ts';
+import { log, setLogLevel } from './log.ts';
+import { buildRuntime } from './runtime.ts';
 
 function main() {
   let config;

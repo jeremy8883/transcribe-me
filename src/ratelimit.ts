@@ -4,10 +4,13 @@ import type { NextFunction, Request, Response } from 'express';
 export class TokenBucketLimiter {
   private readonly buckets = new Map<string, { tokens: number; updated: number }>();
 
-  constructor(
-    private readonly perMinute: number,
-    private readonly now: () => number = Date.now,
-  ) {}
+  private readonly perMinute: number;
+  private readonly now: () => number;
+
+  constructor(perMinute: number, now: () => number = Date.now) {
+    this.perMinute = perMinute;
+    this.now = now;
+  }
 
   /** Returns 0 if allowed, otherwise the number of seconds to wait. */
   take(key: string): number {

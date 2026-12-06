@@ -38,7 +38,10 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 export class BearerApiKeyAuthenticator implements Authenticator {
-  constructor(private readonly apiKey: string) {}
+  private readonly apiKey: string;
+  constructor(apiKey: string) {
+    this.apiKey = apiKey;
+  }
 
   authenticate(req: Request): AuthDecision {
     const header = req.headers.authorization;
@@ -51,7 +54,10 @@ export class BearerApiKeyAuthenticator implements Authenticator {
 
 /** Matches the `:token` route param on /mcp/:token (for clients that cannot send headers). */
 export class PathTokenAuthenticator implements Authenticator {
-  constructor(private readonly pathToken: string) {}
+  private readonly pathToken: string;
+  constructor(pathToken: string) {
+    this.pathToken = pathToken;
+  }
 
   authenticate(req: Request): AuthDecision {
     const token = req.params?.token;
@@ -61,7 +67,6 @@ export class PathTokenAuthenticator implements Authenticator {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       principal?: Principal;

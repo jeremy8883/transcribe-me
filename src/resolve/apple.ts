@@ -1,7 +1,7 @@
-import { getText, parsePageMeta, type Http } from './http.js';
-import { lookupEpisodes, lookupPodcast } from './itunes.js';
-import { locateEpisode } from './common.js';
-import { ResolveError, type Resolved } from './types.js';
+import { getText, parsePageMeta, type Http } from './http.ts';
+import { lookupEpisodes, lookupPodcast } from './itunes.ts';
+import { locateEpisode } from './common.ts';
+import { ResolveError, type Resolved } from './types.ts';
 
 export function isAppleUrl(u: URL): boolean {
   return /(^|\.)podcasts\.apple\.com$|(^|\.)itunes\.apple\.com$/.test(u.hostname);

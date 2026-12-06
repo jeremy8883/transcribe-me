@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyHaOptions } from '../src/haOptions.js';
-import { loadConfig } from '../src/config.js';
-import { API_KEY, PATH_TOKEN, tempDir } from './helpers.js';
+import { applyHaOptions } from '../src/haOptions.ts';
+import { loadConfig } from '../src/config.ts';
+import { API_KEY, PATH_TOKEN, tempDir } from './helpers.ts';
 
 describe('applyHaOptions', () => {
   it('maps add-on options to upper-case env vars that loadConfig understands', () => {

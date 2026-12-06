@@ -1,8 +1,8 @@
-import type { Http } from './http.js';
-import { lookupEpisodes, searchPodcasts, type ItunesEpisode, type ItunesPodcast } from './itunes.js';
-import { bestEpisodeMatch, similarity } from './match.js';
-import { fetchFeed } from './rss.js';
-import { ResolveError, type Feed, type FeedEpisode, type ResolvedEpisode, type SourceType } from './types.js';
+import type { Http } from './http.ts';
+import { lookupEpisodes, searchPodcasts, type ItunesEpisode, type ItunesPodcast } from './itunes.ts';
+import { bestEpisodeMatch, similarity } from './match.ts';
+import { fetchFeed } from './rss.ts';
+import { ResolveError, type Feed, type FeedEpisode, type ResolvedEpisode, type SourceType } from './types.ts';
 
 export interface ShowCandidate extends ItunesPodcast {
   score: number;

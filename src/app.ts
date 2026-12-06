@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { BearerApiKeyAuthenticator, PathTokenAuthenticator, requireAuth, type Authenticator } from './auth.js';
-import { TokenBucketLimiter, rateLimit } from './ratelimit.js';
-import { log, logContext, redactPath } from './log.js';
+import { BearerApiKeyAuthenticator, PathTokenAuthenticator, requireAuth, type Authenticator } from './auth.ts';
+import { TokenBucketLimiter, rateLimit } from './ratelimit.ts';
+import { log, logContext, redactPath } from './log.ts';
 
 export interface AppOptions {
   apiKey: string;

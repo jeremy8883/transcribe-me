@@ -4,7 +4,7 @@ import type { Express } from 'express';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setLogLevel } from '../src/log.js';
+import { setLogLevel } from '../src/log.ts';
 
 setLogLevel('silent');
 

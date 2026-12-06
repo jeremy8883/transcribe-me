@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { createApp } from '../src/app.js';
-import { safeEqual } from '../src/auth.js';
-import { API_KEY, PATH_TOKEN, listen } from './helpers.js';
+import { createApp } from '../src/app.ts';
+import { safeEqual } from '../src/auth.ts';
+import { API_KEY, PATH_TOKEN, listen } from './helpers.ts';
 
 function tinyServer() {
   const s = new McpServer({ name: 'test', version: '0' });

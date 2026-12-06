@@ -1,4 +1,4 @@
-import type { Segment } from './types.js';
+import type { Segment } from './types.ts';
 
 export type TranscriptFormat = 'segments' | 'plain' | 'srt' | 'vtt';
 

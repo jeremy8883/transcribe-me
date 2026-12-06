@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropRepeatedPrefix, planChunks, stitchChunks } from '../src/transcripts/stitch.js';
+import { dropRepeatedPrefix, planChunks, stitchChunks } from '../src/transcripts/stitch.ts';
 
 describe('planChunks', () => {
   it('splits with trailing overlap', () => {

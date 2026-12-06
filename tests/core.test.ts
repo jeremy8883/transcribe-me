@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { join } from 'node:path';
-import { loadConfig } from '../src/config.js';
-import { TokenBucketLimiter } from '../src/ratelimit.js';
-import { Store, toFtsQuery } from '../src/db.js';
-import { redactPath } from '../src/log.js';
-import { API_KEY, PATH_TOKEN, tempDir } from './helpers.js';
+import { loadConfig } from '../src/config.ts';
+import { TokenBucketLimiter } from '../src/ratelimit.ts';
+import { Store, toFtsQuery } from '../src/db.ts';
+import { redactPath } from '../src/log.ts';
+import { API_KEY, PATH_TOKEN, tempDir } from './helpers.ts';
 
 describe('config', () => {
   it('applies defaults', () => {

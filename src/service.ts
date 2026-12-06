@@ -1,19 +1,18 @@
 import { rm } from 'node:fs/promises';
-import type { Config } from './config.js';
-import type { EpisodeRow, Store, TranscriptRow } from './db.js';
-import type { JobQueue } from './jobs.js';
-import { audioDir } from './pipeline.js';
-import type { Http } from './resolve/http.js';
-import { audioCacheKey, episodeFromShow, resolveLink } from './resolve/index.js';
-import { ResolveError, type ResolvedEpisode } from './resolve/types.js';
+import type { Config } from './config.ts';
+import type { EpisodeRow, Store, TranscriptRow } from './db.ts';
+import type { JobQueue } from './jobs.ts';
+import { audioDir } from './pipeline.ts';
+import type { Http } from './resolve/http.ts';
+import { audioCacheKey, episodeFromShow, resolveLink } from './resolve/index.ts';
+import { ResolveError, type ResolvedEpisode } from './resolve/types.ts';
 
 /** A request refused by a guardrail (length, budget). Message explains why; hint says what to do. */
 export class GuardrailError extends Error {
-  constructor(
-    message: string,
-    readonly hint: string,
-  ) {
+  readonly hint: string;
+  constructor(message: string, hint: string) {
     super(message);
+    this.hint = hint;
     this.name = 'GuardrailError';
   }
 }
@@ -27,9 +26,10 @@ export interface StartResult {
 }
 
 export class TranscriptionService {
-  constructor(
-    private readonly deps: { config: Config; store: Store; http: Http; jobs: JobQueue; sttEnabled: boolean },
-  ) {}
+  private readonly deps: { config: Config; store: Store; http: Http; jobs: JobQueue; sttEnabled: boolean };
+  constructor(deps: { config: Config; store: Store; http: Http; jobs: JobQueue; sttEnabled: boolean }) {
+    this.deps = deps;
+  }
 
   /** Resolve a link to a single episode (a show link needs a GUID). */
   async resolveEpisode(url: string, episodeGuid?: string | null): Promise<ResolvedEpisode> {

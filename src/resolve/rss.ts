@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser';
-import { getText, type Http } from './http.js';
-import { ResolveError, type Feed, type FeedEpisode, type PublisherTranscriptRef } from './types.js';
+import { getText, type Http } from './http.ts';
+import { ResolveError, type Feed, type FeedEpisode, type PublisherTranscriptRef } from './types.ts';
 
 const parser = new XMLParser({
   ignoreAttributes: false,

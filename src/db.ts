@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { randomBytes } from 'node:crypto';
-import type { PublisherTranscriptRef } from './resolve/types.js';
-import type { Segment } from './transcripts/types.js';
+import type { PublisherTranscriptRef } from './resolve/types.ts';
+import type { Segment } from './transcripts/types.ts';
 
 export type TranscriptStatus = 'queued' | 'processing' | 'complete' | 'failed';
 export type TranscriptMethod = 'publisher' | 'stt';

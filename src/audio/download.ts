@@ -2,7 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { describeFetchError } from '../resolve/http.js';
+import { describeFetchError } from '../resolve/http.ts';
 
 export class DownloadError extends Error {
   constructor(message: string) {

@@ -1,7 +1,7 @@
-import type { TranscriptWithEpisode } from '../db.js';
-import type { ResolvedEpisode, ResolvedShow } from '../resolve/types.js';
-import { hms, paginate, render, windowSegments, type TranscriptFormat } from '../transcripts/format.js';
-import type { Segment } from '../transcripts/types.js';
+import type { TranscriptWithEpisode } from '../db.ts';
+import type { ResolvedEpisode, ResolvedShow } from '../resolve/types.ts';
+import { hms, paginate, render, windowSegments, type TranscriptFormat } from '../transcripts/format.ts';
+import type { Segment } from '../transcripts/types.ts';
 
 /**
  * Tool results are plain "key: value" headers followed by an optional body. Every result ends its

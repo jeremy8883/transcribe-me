@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { audioCacheKey, episodeFromShow, resolveLink } from '../src/resolve/index.js';
-import { ResolveError, type ResolvedEpisode } from '../src/resolve/types.js';
-import { normalizeTitle, similarity } from '../src/resolve/match.js';
-import { parseFeed, parseDuration } from '../src/resolve/rss.js';
-import { parsePocketCastsPath } from '../src/resolve/pocketcasts.js';
-import { fakeHttp, fixture, type Route } from './fakeFetch.js';
+import { audioCacheKey, episodeFromShow, resolveLink } from '../src/resolve/index.ts';
+import { ResolveError, type ResolvedEpisode } from '../src/resolve/types.ts';
+import { normalizeTitle, similarity } from '../src/resolve/match.ts';
+import { parseFeed, parseDuration } from '../src/resolve/rss.ts';
+import { parsePocketCastsPath } from '../src/resolve/pocketcasts.ts';
+import { fakeHttp, fixture, type Route } from './fakeFetch.ts';
 
 const SHOW_ID = '1528594034';
 const FEED = 'https://feeds.simplecast.com/6HKOhNgS';

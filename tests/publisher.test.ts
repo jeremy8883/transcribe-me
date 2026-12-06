@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kindOf, parsePublisherTranscript, parseTimestamp, rankTranscriptRefs } from '../src/transcripts/publisher.js';
+import { kindOf, parsePublisherTranscript, parseTimestamp, rankTranscriptRefs } from '../src/transcripts/publisher.ts';
 
 describe('parseTimestamp', () => {
   it('parses common forms', () => {

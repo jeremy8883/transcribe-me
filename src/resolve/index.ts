@@ -1,12 +1,12 @@
-import { type Http, parsePageMeta } from './http.js';
-import { isAppleUrl, resolveApple } from './apple.js';
-import { isSpotifyUrl, resolveSpotify } from './spotify.js';
-import { isPocketCastsUrl, resolvePocketCasts } from './pocketcasts.js';
-import { fetchFeed, looksLikeFeed, parseFeed } from './rss.js';
-import { ResolveError, type Resolved, type ResolvedEpisode, type ResolvedShow } from './types.js';
+import { type Http, parsePageMeta } from './http.ts';
+import { isAppleUrl, resolveApple } from './apple.ts';
+import { isSpotifyUrl, resolveSpotify } from './spotify.ts';
+import { isPocketCastsUrl, resolvePocketCasts } from './pocketcasts.ts';
+import { fetchFeed, looksLikeFeed, parseFeed } from './rss.ts';
+import { ResolveError, type Resolved, type ResolvedEpisode, type ResolvedShow } from './types.ts';
 
-export { ResolveError } from './types.js';
-export type { Resolved, ResolvedEpisode, ResolvedShow } from './types.js';
+export { ResolveError } from './types.ts';
+export type { Resolved, ResolvedEpisode, ResolvedShow } from './types.ts';
 
 const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|mp4|webm)$/i;
 
@@ -139,4 +139,4 @@ export async function episodeFromShow(http: Http, show: ResolvedShow, guid: stri
   };
 }
 
-export { fetchFeed, parseFeed } from './rss.js';
+export { fetchFeed, parseFeed } from './rss.ts';

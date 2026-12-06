@@ -1,8 +1,8 @@
 import express from 'express';
 import { writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { probeDuration } from '../src/audio/ffmpeg.js';
-import { listen, tempDir } from './helpers.js';
+import { probeDuration } from '../src/audio/ffmpeg.ts';
+import { listen, tempDir } from './helpers.ts';
 
 export interface FakeSttRequest {
   model: string;

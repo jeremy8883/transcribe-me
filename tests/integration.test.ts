@@ -4,11 +4,11 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { loadConfig, type Config } from '../src/config.js';
-import { buildRuntime, type Runtime } from '../src/runtime.js';
-import { run } from '../src/audio/ffmpeg.js';
-import { API_KEY, PATH_TOKEN, listen, tempDir } from './helpers.js';
-import { startFakeStt } from './fakeStt.js';
+import { loadConfig, type Config } from '../src/config.ts';
+import { buildRuntime, type Runtime } from '../src/runtime.ts';
+import { run } from '../src/audio/ffmpeg.ts';
+import { API_KEY, PATH_TOKEN, listen, tempDir } from './helpers.ts';
+import { startFakeStt } from './fakeStt.ts';
 
 const media = tempDir('media-');
 let origin: string; // local "internet": feeds, audio, transcripts

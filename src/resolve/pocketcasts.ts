@@ -1,6 +1,6 @@
-import { followRedirects, getText, parsePageMeta, type Http } from './http.js';
-import { findShows, resolveByTitles } from './common.js';
-import { ResolveError, type Resolved } from './types.js';
+import { followRedirects, getText, parsePageMeta, type Http } from './http.ts';
+import { findShows, resolveByTitles } from './common.ts';
+import { ResolveError, type Resolved } from './types.ts';
 
 export function isPocketCastsUrl(u: URL): boolean {
   return /(^|\.)pca\.st$|(^|\.)pocketcasts\.com$/.test(u.hostname);

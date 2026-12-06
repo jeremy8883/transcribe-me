@@ -3,12 +3,11 @@
   "version": "1.0.0",
   "description": "Self-hosted single-user MCP server for podcast transcription",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --import tsx --watch src/main.ts",
-    "start": "node dist/main.js",
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "dev": "node --env-file-if-exists=.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "typecheck": "tsc",
     "test": "vitest run",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "node scripts/smoke.ts"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -33,7 +32,6 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

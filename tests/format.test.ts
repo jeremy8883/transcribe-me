@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hms, paginate, render, windowSegments } from '../src/transcripts/format.js';
-import type { Segment } from '../src/transcripts/types.js';
+import { hms, paginate, render, windowSegments } from '../src/transcripts/format.ts';
+import type { Segment } from '../src/transcripts/types.ts';
 
 const segs: Segment[] = [
   { start: 0, end: 4.5, text: 'Hello and welcome.' },

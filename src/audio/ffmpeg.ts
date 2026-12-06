@@ -6,8 +6,10 @@ import { spawn } from 'node:child_process';
  */
 
 export class FfmpegError extends Error {
-  constructor(message: string, readonly stderr: string) {
+  readonly stderr: string;
+  constructor(message: string, stderr: string) {
     super(message);
+    this.stderr = stderr;
     this.name = 'FfmpegError';
   }
 }

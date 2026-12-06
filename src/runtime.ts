@@ -2,15 +2,15 @@ import { mkdirSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
 import type { Express } from 'express';
-import { createApp } from './app.js';
-import type { Config } from './config.js';
-import { Store } from './db.js';
-import { JobQueue, Semaphore } from './jobs.js';
-import { createMcpServer } from './mcp/server.js';
-import { runTranscriptJob } from './pipeline.js';
-import type { Http } from './resolve/http.js';
-import { TranscriptionService } from './service.js';
-import { OpenAiCompatibleStt, type SttClient } from './stt/client.js';
+import { createApp } from './app.ts';
+import type { Config } from './config.ts';
+import { Store } from './db.ts';
+import { JobQueue, Semaphore } from './jobs.ts';
+import { createMcpServer } from './mcp/server.ts';
+import { runTranscriptJob } from './pipeline.ts';
+import type { Http } from './resolve/http.ts';
+import { TranscriptionService } from './service.ts';
+import { OpenAiCompatibleStt, type SttClient } from './stt/client.ts';
 
 export interface Runtime {
   app: Express;

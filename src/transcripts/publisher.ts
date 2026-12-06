@@ -1,6 +1,6 @@
 import { parse as parseHtmlDoc } from 'node-html-parser';
-import type { PublisherTranscriptRef } from '../resolve/types.js';
-import type { Segment } from './types.js';
+import type { PublisherTranscriptRef } from '../resolve/types.ts';
+import type { Segment } from './types.ts';
 
 export type TranscriptKind = 'vtt' | 'srt' | 'json' | 'html' | 'text';
 

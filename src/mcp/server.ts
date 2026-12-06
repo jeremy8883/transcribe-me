@@ -1,17 +1,17 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import type { Config } from '../config.js';
-import type { Store } from '../db.js';
-import type { JobQueue } from '../jobs.js';
-import { log } from '../log.js';
-import { findShows } from '../resolve/common.js';
-import type { Http } from '../resolve/http.js';
-import { fetchFeed, resolveLink } from '../resolve/index.js';
-import { ResolveError } from '../resolve/types.js';
-import { GuardrailError, type TranscriptionService } from '../service.js';
-import { block, date, describeEpisode, describeShow, dur, renderTranscript } from './render.js';
-import { hms } from '../transcripts/format.js';
+import type { Config } from '../config.ts';
+import type { Store } from '../db.ts';
+import type { JobQueue } from '../jobs.ts';
+import { log } from '../log.ts';
+import { findShows } from '../resolve/common.ts';
+import type { Http } from '../resolve/http.ts';
+import { fetchFeed, resolveLink } from '../resolve/index.ts';
+import { ResolveError } from '../resolve/types.ts';
+import { GuardrailError, type TranscriptionService } from '../service.ts';
+import { block, date, describeEpisode, describeShow, dur, renderTranscript } from './render.ts';
+import { hms } from '../transcripts/format.ts';
 
 export interface McpDeps {
   config: Config;
