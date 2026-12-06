@@ -6,7 +6,8 @@ services:
     restart: unless-stopped
     env_file: .env
     volumes:
-      - ./data:/data
+      # :Z relabels the folder for SELinux hosts (Fedora/RHEL); it is ignored elsewhere.
+      - ./data:/data:Z
     # Only reachable from this host; the public entry point is the Cloudflare Tunnel.
     ports:
       - "127.0.0.1:8080:8080"

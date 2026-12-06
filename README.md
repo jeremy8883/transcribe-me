@@ -40,7 +40,7 @@ docker compose up -d --build
 curl http://127.0.0.1:8080/healthz      # {"ok":true}
 ```
 
-Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
+Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`. The container runs as uid 1000. If your host user has a different uid, run `sudo chown 1000:1000 data` once.
 
 Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it in `.env`, run `docker compose up -d`, and update the connector in Claude.
 
