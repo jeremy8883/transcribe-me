@@ -20,7 +20,7 @@ This is a personal project, and it primarily vibe coded.
 
 ## Setup
 
-You need a domain on Cloudflare (for the tunnel) and an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
+Run it either as a **Home Assistant add-on** or with **Docker Compose**. Either way you need an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
 
 Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it and update the connector in Claude.
 
@@ -30,7 +30,7 @@ The image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/t
 
 1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
 2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `path_token` and `stt_api_key`, then start it.
-3. It listens on host port **8787**. In the Cloudflared add-on, add a hostname whose service is `http://homeassistant:8787`.
+3. It listens on host port **8787**. Expose that through a tunnel (see [Exposing it](#exposing-it)).
 
 Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
 
@@ -51,22 +51,14 @@ Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
 
 If `STT_API_KEY` is empty, the server still works for episodes whose feed publishes a transcript. Anything else is refused with an explanation.
 
-## Exposing it with Cloudflare Tunnel
+## Exposing it
 
-Claude connects to remote MCP servers **from Anthropic's cloud**, not from your phone or laptop. The server therefore needs a public HTTPS URL on the standard port (443): Claude can't reach non-standard ports, `localhost` or your LAN. A Cloudflare Tunnel provides that without opening any ports on your router.
+Claude connects to remote MCP servers **from Anthropic's cloud**, not from your phone or laptop, so the server needs a public HTTPS URL on port 443. It can't be `localhost` or a LAN address.
 
-1. In the Cloudflare dashboard, go to **Zero Trust → Networks → Tunnels → Create a tunnel**, choose **Cloudflared**, and name it (e.g. `transcribe-me`).
-2. Copy the tunnel token from the install command it shows and put it in `.env` as `CLOUDFLARE_TUNNEL_TOKEN=...`.
-3. Uncomment the `cloudflared` service in `docker-compose.yml` and run `docker compose up -d`.
-4. In the tunnel's **Public Hostname** tab, add:
-   - Subdomain/domain: e.g. `transcribe.example.com`
-   - Service: `HTTP`, URL: `transcribe-me:8080` (the compose service name; use `localhost:8080` if cloudflared runs directly on the host)
-5. Check: `curl https://transcribe.example.com/healthz` should return `{"ok":true}`.
+> [!WARNING]
+> Don't port-forward it from your router. Put it behind a tunnel or reverse proxy that terminates HTTPS, such as [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), Tailscale Funnel, ngrok, or your own reverse proxy. The server does its own auth, so don't add an interactive login (e.g. Cloudflare Access) in front of it: Claude can't complete one.
 
-Notes:
-- **Don't put Cloudflare Access** (Zero Trust login) in front of this hostname. Claude can't complete an interactive login. The server does its own auth.
-- If Claude can't connect, look under **Security → Events** for that hostname. Bot Fight Mode or WAF rules can block Anthropic's servers; add a skip rule for the hostname if so.
-- Long `transcribe` calls hold the request for up to 50 s, well within Cloudflare's 100 s limit.
+Check it with `curl https://<your-hostname>/healthz`, which should return `{"ok":true}`. Long `transcribe` calls hold the request for up to 50 s, so the proxy's timeout needs to be longer than that.
 
 ## Adding it to Claude (web and mobile)
 
