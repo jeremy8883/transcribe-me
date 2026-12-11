@@ -1,13 +1,10 @@
 # transcribe-me
 
-A self-hosted, single-user remote MCP server for podcast transcription. Share a podcast link with Claude and it calls this server to get a full timestamped transcript. Claude then does the analysis itself.
+A self-hosted, single-user remote MCP server for podcast transcription. It allows you to share a podcast link with your agent, so it can get a full timestamped transcript. Your agent can then do its own analysis, such as summarising key points, etc
 
-This server **only** finds, fetches, transcribes, stores and serves transcripts. It doesn't summarise.
+It finds the transcription where possible, and uses whisper STT as a fallback.
 
-- **Links:** Apple Podcasts, Spotify, Pocket Casts (`pca.st` / `pocketcasts.com`), RSS feeds and direct audio URLs.
-- **Pipeline:** cache → publisher transcript (`<podcast:transcript>`: VTT/SRT/JSON/HTML/text) → speech-to-text. STT uses any OpenAI-compatible `/audio/transcriptions` endpoint (default: Groq Whisper large-v3), in parallel ~10-minute chunks.
-- **Storage:** SQLite with FTS5 full-text search over everything you've transcribed.
-- **Transport:** MCP Streamable HTTP. Auth is a Bearer API key (Claude Code / Desktop) or a secret URL path (the Claude app's custom connectors).
+This is a personal project, and it primarily vibe coded.
 
 ## Tools
 
