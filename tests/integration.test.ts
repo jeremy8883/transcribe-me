@@ -69,6 +69,8 @@ function config(overrides: Record<string, string> = {}): Config {
     CHUNK_SECONDS: '120',
     CHUNK_OVERLAP_SECONDS: '5',
     LOG_LEVEL: 'silent',
+    // The fake "internet" runs on 127.0.0.1; the guard itself is tested below and in guard.test.ts.
+    ALLOW_PRIVATE_URLS: 'true',
     ...overrides,
   });
 }
@@ -285,6 +287,20 @@ describe('job behaviour', () => {
       const broken = await s.call('transcribe', { url: `${origin}/feed.xml`, episode_guid: 'gt-4', wait_seconds: 10 });
       expect(field(broken.text, 'status')).toBe('failed');
       expect(field(broken.text, 'error')).toMatch(/publisher's transcript couldn't be used \(text\/vtt: HTTP 404\)/);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it('refuses to fetch private network addresses by default', async () => {
+    const s = await startServer(config({ ALLOW_PRIVATE_URLS: '' }));
+    try {
+      for (const url of [`${origin}/audio/ep.mp3`, 'http://homeassistant:8123/', 'https://printer.local/feed.xml']) {
+        const r = await s.call('resolve_link', { url });
+        expect(r.isError, url).toBe(true);
+        expect(r.text).toMatch(/code: blocked_url/);
+        expect(r.text).toMatch(/Refusing to fetch/);
+      }
     } finally {
       await s.close();
     }

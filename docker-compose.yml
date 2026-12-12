@@ -8,9 +8,10 @@ services:
     volumes:
       # :Z relabels the folder for SELinux hosts (Fedora/RHEL); it is ignored elsewhere.
       - ./data:/data:Z
-    # Only reachable from this host; the public entry point is the Cloudflare Tunnel.
+    # Only reachable from this host; the public entry point is your tunnel or reverse proxy.
+    # PORT comes from .env (default 8080) and is used both inside the container and on the host.
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
 
   # Cloudflare Tunnel (see README). Uncomment once you've created a tunnel and put its token in .env.
   # cloudflared:

@@ -5,7 +5,7 @@
 # To release: bump `version` here, push to master, wait for the "Build image"
 # workflow to go green, then update the add-on in Home Assistant.
 name: Transcribe Me
-version: "1.2.0"
+version: "1.3.0"
 slug: transcribe_me
 description: Podcast transcription MCP server for Claude
 url: https://github.com/jeremy8883/transcribe-me
@@ -48,4 +48,5 @@ schema:
   max_stt_minutes_per_day: int(0,)
   max_concurrent_jobs: int(1,)
   keep_audio: bool
+  allow_private_urls: bool?
   log_level: list(fatal|error|warn|info|debug|trace|silent)

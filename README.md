@@ -36,7 +36,7 @@ The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.
 
 1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
 2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
-3. It listens on host port **8787**. Expose that through a tunnel (see [Exposing it](#exposing-it)).
+3. It listens on host port **8787** (change it in the add-on's **Configuration → Network** section). Expose that through a tunnel (see [Exposing it](#exposing-it)).
 
 Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
 
@@ -50,6 +50,8 @@ cp .env.example .env   # fill in API_KEY, PUBLIC_URL, OAUTH_PASSWORD and STT_API
 docker compose up -d --build
 curl http://127.0.0.1:8080/healthz      # {"ok":true}
 ```
+
+It listens on `127.0.0.1:8080`; set `PORT` in `.env` to change it.
 
 Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
 
@@ -142,6 +144,8 @@ Everything is set through environment variables (see `.env.example`):
 | `MAX_CONCURRENT_JOBS` | 2 | Episodes processed at once |
 | `MAX_DOWNLOAD_MB` | 1500 | |
 | `KEEP_AUDIO` | false | Keep the original download in `/data/audio/<id>/` |
+| `PORT` | 8080 | Listening port. In the Home Assistant add-on, change the host port under **Configuration → Network** instead |
+| `ALLOW_PRIVATE_URLS` | false | Allow fetching private/LAN addresses (see below) |
 | `RATE_LIMIT_PER_MINUTE` | 60 | Per credential |
 | `LOG_LEVEL` | info | JSON logs; never include secrets or transcript text |
 
@@ -152,6 +156,17 @@ Everything is set through environment variables (see `.env.example`):
 - **Pocket Casts:** follows the `pca.st` redirect and reads the show and episode slugs from the `pocketcasts.com/podcast/<show>/<uuid>/<episode>/<uuid>` URL, plus the page's meta tags or RSS link if it can be read (Pocket Casts often returns 403 to non-browser clients). Then resolves like Spotify.
 - **RSS:** treated as a show. Use `list_episodes`, then `transcribe(feed_url, episode_guid)`.
 - **Direct audio:** transcribed as-is, with no metadata.
+
+## Network safety
+
+Everything the server fetches comes from a tool call, or from a feed or page a tool call pointed at. So it only fetches public internet addresses. It refuses:
+
+- private, loopback, link-local and other non-public IP addresses (IPv4 and IPv6), including IPv4 addresses hidden inside IPv6 ones;
+- local hostnames: single-label names like `homeassistant`, and `.local`, `.lan`, `.home`, `.internal`, `.home.arpa`, `.localhost`;
+- redirects to any of the above (every hop is checked);
+- public-looking names whose DNS answer is a private address (checked when connecting, so a name can't change its answer between checks).
+
+The STT endpoint isn't restricted, since you configure it yourself; it can be a local Whisper server. If you host feeds on your own network, set `ALLOW_PRIVATE_URLS=true`.
 
 ## Development
 
@@ -172,6 +187,7 @@ src/
   app.ts, auth.ts         Express app, auth middleware, healthz
   oauth/                  single-user OAuth 2.1 server (SQLite-backed provider, sign-in page)
   ratelimit.ts, log.ts    token-bucket limiter, JSON logging with request ids
+  net/guard.ts            blocks fetches to private/local addresses
   config.ts, db.ts        env config, SQLite + FTS5 store
   service.ts, jobs.ts     transcribe orchestration + cache + guardrails; in-process job queue
   pipeline.ts             publisher transcript → download → encode → chunk → STT → stitch

@@ -6,6 +6,7 @@ import { createApp } from './app.ts';
 import type { Config } from './config.ts';
 import { Store } from './db.ts';
 import { JobQueue, Semaphore } from './jobs.ts';
+import { guardedFetch, publicOnlyNetworkFetch } from './net/guard.ts';
 import { SqliteOAuthProvider } from './oauth/provider.ts';
 import { createMcpServer } from './mcp/server.ts';
 import { runTranscriptJob } from './pipeline.ts';
@@ -30,7 +31,12 @@ setDefaultAutoSelectFamilyAttemptTimeout(2500);
 export function buildRuntime(config: Config, overrides: { fetch?: typeof fetch; stt?: SttClient | null } = {}): Runtime {
   mkdirSync(join(config.DATA_DIR, 'audio'), { recursive: true });
   const store = new Store(join(config.DATA_DIR, 'transcribe-me.sqlite'));
-  const http: Http = { fetch: overrides.fetch ?? fetch, userAgent: config.USER_AGENT };
+  // Everything fetched on behalf of a tool call is limited to the public internet (see net/guard.ts).
+  // The STT client below talks to a URL you configured, so it uses plain fetch.
+  const podcastFetch = config.ALLOW_PRIVATE_URLS
+    ? (overrides.fetch ?? fetch)
+    : guardedFetch(overrides.fetch ?? publicOnlyNetworkFetch());
+  const http: Http = { fetch: podcastFetch, userAgent: config.USER_AGENT };
   const stt: SttClient | null =
     overrides.stt !== undefined
       ? overrides.stt

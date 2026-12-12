@@ -3,6 +3,7 @@ import { extname, join } from 'node:path';
 import type { Config } from './config.ts';
 import type { EpisodeRow, Store } from './db.ts';
 import { log } from './log.ts';
+import { blockedReason } from './net/guard.ts';
 import { DownloadError, downloadToFile } from './audio/download.ts';
 import { FfmpegError, cut, encodeForStt, extensionFor, probeDuration } from './audio/ffmpeg.ts';
 import { getText, type Http } from './resolve/http.ts';
@@ -35,6 +36,8 @@ const nextUtcMidnight = () => {
 };
 
 export function friendlyError(err: unknown): string {
+  const blocked = blockedReason(err);
+  if (blocked) return blocked;
   if (err instanceof JobError || err instanceof DownloadError || err instanceof SttError) return err.message;
   if (err instanceof ResolveError) return `${err.message} ${err.hint}`;
   if (err instanceof FfmpegError) return `Audio processing failed: ${err.message}. The file may be corrupt or not audio.`;

@@ -1,4 +1,5 @@
-import { type Http, parsePageMeta } from './http.ts';
+import { blockedReason } from '../net/guard.ts';
+import { describeFetchError, type Http, parsePageMeta } from './http.ts';
 import { isAppleUrl, resolveApple } from './apple.ts';
 import { isSpotifyUrl, resolveSpotify } from './spotify.ts';
 import { isPocketCastsUrl, resolvePocketCasts } from './pocketcasts.ts';
@@ -45,7 +46,9 @@ async function resolveGeneric(http: Http, u: URL): Promise<Resolved> {
       signal: AbortSignal.timeout(http.timeoutMs ?? 20_000),
     });
   } catch (err) {
-    throw new ResolveError('fetch_failed', `Could not fetch ${u.host}: ${(err as Error).message}`, 'Check the link is reachable.');
+    const blocked = blockedReason(err);
+    if (blocked) throw new ResolveError('blocked_url', blocked, 'Use a public podcast link.');
+    throw new ResolveError('fetch_failed', `Could not fetch ${u.host}: ${describeFetchError(err)}`, 'Check the link is reachable.');
   }
   if (res.status >= 400) {
     await res.body?.cancel();

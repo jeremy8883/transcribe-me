@@ -51,6 +51,8 @@ const schema = z.object({
   MAX_CONCURRENT_JOBS: int(2, 1),
   MAX_DOWNLOAD_MB: int(1500, 1),
   KEEP_AUDIO: bool,
+  /** Let tool calls fetch private/LAN addresses (e.g. a feed on your own network). Off by default. */
+  ALLOW_PRIVATE_URLS: bool,
 
   RATE_LIMIT_PER_MINUTE: int(60, 1),
   USER_AGENT: z.string().default('transcribe-me/1.0 (self-hosted podcast transcriber)'),

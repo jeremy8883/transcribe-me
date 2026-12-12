@@ -56,6 +56,7 @@ export type ResolveErrorCode =
   | 'spotify_exclusive'
   | 'no_feed'
   | 'fetch_failed'
+  | 'blocked_url'
   | 'ambiguous';
 
 /** A resolution failure with a reason the model can relay and a suggestion for what to try next. */

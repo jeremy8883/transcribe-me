@@ -1,4 +1,5 @@
 import { parse } from 'node-html-parser';
+import { blockedReason } from '../net/guard.ts';
 import { ResolveError } from './types.ts';
 
 /** Injectable HTTP dependency so resolvers can be tested against recorded fixtures. */
@@ -17,6 +18,8 @@ export interface TextResponse {
 
 /** fetch() hides the real reason ("fetch failed"); dig out the cause (ECONNRESET, cert errors, ...). */
 export function describeFetchError(err: unknown): string {
+  const blocked = blockedReason(err);
+  if (blocked) return blocked;
   const e = err as Error & { cause?: { code?: string; message?: string } };
   const cause = e.cause?.code ?? e.cause?.message;
   return cause && !e.message.includes(cause) ? `${e.message} (${cause})` : e.message;
@@ -33,6 +36,7 @@ export async function getText(http: Http, url: string, opts: { accept?: string; 
         signal: AbortSignal.timeout(http.timeoutMs ?? 20_000),
       });
     } catch (err) {
+      if (blockedReason(err)) throw new ResolveError('blocked_url', blockedReason(err)!, 'Use a public podcast link.');
       if (attempt < 2) {
         await new Promise((r) => setTimeout(r, 500));
         continue;
