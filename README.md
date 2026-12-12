@@ -40,8 +40,6 @@ The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.
 
 Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
 
-**Releasing an update:** bump `version` in `homeassistant/config.yaml` and push to `master`. Wait for the **Build image** workflow to go green, then click Update on the add-on (or reload the store first: **App store → ⋮ → Check for updates**). Pushes without a version bump only update the `:latest` tag, which Home Assistant ignores.
-
 ### Option B: Docker Compose
 
 ```sh
@@ -201,3 +199,11 @@ scripts/smoke.ts          calls every tool against a running server
 homeassistant/            Home Assistant add-on manifest (pulls the prebuilt image)
 .github/workflows/        tests, then builds + publishes the multi-arch image to ghcr.io
 ```
+
+### Making a release
+
+1. Bump `version` in `homeassistant/config.yaml` and push to `master`.
+2. Wait for the **Build image** workflow to go green. It publishes `ghcr.io/jeremy8883/transcribe-me:<version>` for arm64 and amd64.
+3. In Home Assistant, click **Update** on the add-on. If it isn't offered yet, reload the store first: **App store → ⋮ → Check for updates**.
+
+Pushes without a version bump only update the `:latest` and `:sha-*` tags, which Home Assistant ignores. A version that's already published is never overwritten.
