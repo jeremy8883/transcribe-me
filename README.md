@@ -90,7 +90,14 @@ Groq bills each request for at least 10 s; at 10-minute chunks that's negligible
 
 ## Configuration
 
-Everything is set through environment variables (see `.env.example`):
+Everything is set through environment variables (see `.env.example`).
+
+Generate `API_KEY` (and `PATH_TOKEN`, if you use it) with:
+
+```sh
+openssl rand -hex 32
+```
+
 
 | Variable | Default | |
 |---|---|---|
