@@ -4,7 +4,7 @@ A self-hosted, single-user remote MCP server for podcast transcription. It allow
 
 It finds the transcription where possible, and uses whisper STT as a fallback.
 
-This is a personal project, and it primarily vibe coded.
+This is a personal project, and is primarily vibe coded.
 
 ## Tools
 
@@ -20,9 +20,11 @@ This is a personal project, and it primarily vibe coded.
 
 ## Setup
 
-Run it either as a **Home Assistant add-on** or with **Docker Compose**. Either way you need an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
+You'll also need an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
 
 Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it and update the connector in Claude.
+
+Run it either as a **Home Assistant add-on** or with **Docker Compose**.
 
 ### Option A: Home Assistant OS add-on
 
