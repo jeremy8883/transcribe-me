@@ -33,7 +33,7 @@ Everything is set through environment variables (see `.env.example`). In the Hom
 | Variable | |
 |---|---|
 | `PUBLIC_URL` | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. Agents connect to `<PUBLIC_URL>/mcp` |
-| `OAUTH_PASSWORD` | At least 12 characters. You type it on the sign-in page when you connect an agent |
+| `OAUTH_PASSWORD` | At least 12 characters. You type it on the sign-in page when you connect an agent. Generate one quickly with `openssl rand -base64 32` |
 | `STT_API_KEY` | API key for your speech-to-text provider ([Groq](https://console.groq.com/keys) by default). If left empty, the server only uses transcripts that podcasts publish themselves |
 
 ### Optional
