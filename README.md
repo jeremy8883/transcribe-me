@@ -98,7 +98,6 @@ Generate `API_KEY` (and `PATH_TOKEN`, if you use it) with:
 openssl rand -hex 32
 ```
 
-
 | Variable | Default | |
 |---|---|---|
 | `API_KEY` | required | ≥ 32 chars |
