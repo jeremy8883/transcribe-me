@@ -22,25 +22,14 @@ This is a personal project, and is primarily vibe coded.
 
 You'll need:
 
-- an STT API key ([Groq](https://console.groq.com/keys) by default);
-- `API_KEY`, for Claude Code and scripts: generate it with `openssl rand -hex 32`;
-- `PUBLIC_URL` and `OAUTH_PASSWORD`, for the Claude app: the HTTPS address you'll expose it on (see [Exposing it](#exposing-it)), and a password of 12+ characters that you type once when connecting.
+- an STT API key ([Groq](https://console.groq.com/keys) by default)
+- `API_KEY`, for your AI agent and scripts: generate it with `openssl rand -hex 32`
+- `PUBLIC_URL` the HTTPS address you'll expose it on
+- `OAUTH_PASSWORD` a password of 12+ characters that you type once when connecting
 
-See [Authentication](#authentication) for how these work.
+Run it either with **Docker Compose** or as a **Home Assistant add-on**.
 
-Run it either as a **Home Assistant add-on** or with **Docker Compose**.
-
-### Option A: Home Assistant OS add-on
-
-The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. To set up, go to your HA admin, then:
-
-1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
-2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
-3. It listens on host port **8787** (change it in the add-on's **Configuration → Network** section). Expose that through a tunnel (see [Exposing it](#exposing-it)).
-
-Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
-
-### Option B: Docker Compose
+### Option A: Docker Compose
 
 ```sh
 git clone https://github.com/jeremy8883/transcribe-me && cd transcribe-me
@@ -53,22 +42,27 @@ It listens on `127.0.0.1:8080`; set `PORT` in `.env` to change it.
 
 Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
 
-### Without STT
+### Option B: Home Assistant OS add-on
 
-If `STT_API_KEY` is empty, the server still works for episodes whose feed publishes a transcript. Anything else is refused with an explanation.
+The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. To set up, go to your HA admin, then:
 
-## Exposing it
+1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
+2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
+3. It listens on host port **8787** by default, or change it in the add-on's **Configuration → Network** section.
 
-Claude connects to remote MCP servers **from Anthropic's cloud**, not from your phone or laptop, so the server needs a public HTTPS URL on port 443. It can't be `localhost` or a LAN address.
+Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
 
-> [!WARNING]
-> Don't port-forward it from your router. Put it behind a tunnel or reverse proxy that terminates HTTPS, such as [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), Tailscale Funnel, ngrok, or your own reverse proxy. The server does its own auth, so don't add an interactive login (e.g. Cloudflare Access) in front of it: Claude can't complete one.
+## Exposing your server publicly
 
-Check it with `curl https://<your-hostname>/healthz`, which should return `{"ok":true}`. Long `transcribe` calls hold the request for up to 50 s, so the proxy's timeout needs to be longer than that.
+You will likely need to expose your MCP server publically, to expose it to your agent.
 
-## Adding it to Claude (web and mobile)
+As per regular security practices, DO NOT port-forward it from your router. Put it behind a tunnel or reverse proxy that terminates HTTPS, such as [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), Tailscale Funnel, ngrok, or your own reverse proxy. The server does its own auth, so don't add an interactive login (e.g. Cloudflare Access) in front of it.
 
-Custom connectors are added on the web and then sync to the mobile apps. They need a paid Claude plan.
+Long `transcribe` calls hold the request for up to 50 s, so the proxy's timeout needs to be longer than that.
+
+## Adding it to your agent
+
+Here are the instructions for adding your server to Claude. Instructions will be similar for other agents.
 
 1. Go to claude.ai → **Settings → Connectors → Add custom connector**.
 2. Name: `Transcribe`. URL: `https://transcribe.example.com/mcp`
@@ -76,42 +70,15 @@ Custom connectors are added on the web and then sync to the mobile apps. They ne
 4. A sign-in page from your server opens. Enter `OAUTH_PASSWORD` and click **Allow**.
 5. In a chat, enable the connector from the tools menu. Then try: *"Transcribe this and give me the key takeaways: https://podcasts.apple.com/…"*
 
-## Authentication
+## Authentication notes
 
-| Method | Used by | How |
-|---|---|---|
-| **OAuth** (needs `PUBLIC_URL` + `OAUTH_PASSWORD`) | Claude app connectors | Claude registers itself, sends you to a sign-in page on your server, and gets short-lived tokens. |
-| **API key** (`API_KEY`) | Claude Code, scripts | `Authorization: Bearer <API_KEY>` |
-| **Path token** (`PATH_TOKEN`, optional) | Connectors, if you don't want OAuth | Connector URL `https://<host>/mcp/<PATH_TOKEN>`. Anyone with the full URL can use the server, so treat it like a password. Leave it empty to turn it off. |
-
-OAuth details:
-
-- The sign-in page shows the name the app registered with and the address it will send you back to. Only click **Allow** right after adding the connector yourself.
 - Access tokens last an hour and refresh tokens 30 days; each refresh issues a new pair and invalidates the old one. Only SHA-256 hashes of tokens are stored.
 - After 10 wrong passwords in 15 minutes, sign-in is locked for the rest of that window.
 - **Changing `OAUTH_PASSWORD` signs out every client.** Reconnect the connector afterwards.
 
-## Adding it to Claude Code
-
-```sh
-claude mcp add --transport http transcribe-me https://transcribe.example.com/mcp \
-  --header "Authorization: Bearer <API_KEY>"
-```
-
-Then run `/mcp` inside Claude Code to check it's connected.
-
-## Smoke test
-
-```sh
-pnpm install
-MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke                 # read-only tools
-MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke --transcribe    # also transcribes (may cost STT credits)
-pnpm smoke --url <episode link> --transcribe --delete                                    # pick an episode; delete afterwards
-```
-
 ## Costs
 
-Only speech-to-text costs money. Publisher transcripts and cache hits are free. Prices below are from the providers' pages as of December 2026; check before you rely on them.
+Speech-to-text calls will costs money. Publisher transcripts and cache hits are free, of course. Prices below are from the providers' pages as of December 2026; check before you rely on them.
 
 | Provider / model | Per hour of audio | Notes |
 |---|---|---|
@@ -207,3 +174,12 @@ homeassistant/            Home Assistant add-on manifest (pulls the prebuilt ima
 3. In Home Assistant, click **Update** on the add-on. If it isn't offered yet, reload the store first: **App store → ⋮ → Check for updates**.
 
 Pushes without a version bump only update the `:latest` and `:sha-*` tags, which Home Assistant ignores. A version that's already published is never overwritten.
+
+### Smoke test
+
+```sh
+pnpm install
+MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke                 # read-only tools
+MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke --transcribe    # also transcribes (may cost STT credits)
+pnpm smoke --url <episode link> --transcribe --delete                                    # pick an episode; delete afterwards
+```
