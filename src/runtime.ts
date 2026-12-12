@@ -52,16 +52,11 @@ export function buildRuntime(config: Config, overrides: { fetch?: typeof fetch; 
   const sttSlots = new Semaphore(config.STT_CONCURRENCY);
   const jobs = new JobQueue(config.MAX_CONCURRENT_JOBS, (id, signal) => runTranscriptJob({ config, store, http, stt, sttSlots }, id, signal));
   const service = new TranscriptionService({ config, store, http, jobs, sttEnabled: stt !== null });
-  const oauth =
-    config.PUBLIC_URL && config.OAUTH_PASSWORD
-      ? {
-          publicUrl: config.PUBLIC_URL,
-          provider: new SqliteOAuthProvider({ db: store.db, password: config.OAUTH_PASSWORD, resourceUrl: new URL('/mcp', config.PUBLIC_URL) }),
-        }
-      : undefined;
+  const oauth = {
+    publicUrl: config.PUBLIC_URL,
+    provider: new SqliteOAuthProvider({ db: store.db, password: config.OAUTH_PASSWORD, resourceUrl: new URL('/mcp', config.PUBLIC_URL) }),
+  };
   const app = createApp({
-    apiKey: config.API_KEY,
-    pathToken: config.PATH_TOKEN,
     oauth,
     rateLimitPerMinute: config.RATE_LIMIT_PER_MINUTE,
     createMcpServer: () => createMcpServer({ config, store, http, jobs, service }),

@@ -22,18 +22,37 @@ This is a personal project, and is primarily vibe coded.
 
 You'll need:
 
-- an STT API key ([Groq](https://console.groq.com/keys) by default)
-- `API_KEY`, for your AI agent and scripts: generate it with `openssl rand -hex 32`
-- `PUBLIC_URL` the HTTPS address you'll expose it on
-- `OAUTH_PASSWORD` a password of 12+ characters that you type once when connecting
+You can run the server either with **Docker Compose** or as a **Home Assistant add-on**.
 
-Run it either with **Docker Compose** or as a **Home Assistant add-on**.
+## Configuration
+
+Everything is set through environment variables (see `.env.example`).
+
+| Variable | Default | |
+|---|---|---|
+| `PUBLIC_URL` | required | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. Agents connect to `<PUBLIC_URL>/mcp` |
+| `OAUTH_PASSWORD` | required | ≥ 12 chars; typed on the sign-in page when you connect an agent |
+| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint |
+| `STT_API_KEY` | empty | Empty disables STT |
+| `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
+| `STT_CONCURRENCY` | 8 | Parallel chunk uploads, shared across all jobs |
+| `STT_AUDIO_FORMAT` | `mp3` | `mp3` (32 kbps) or `opus` (24 kbps), mono 16 kHz |
+| `CHUNK_SECONDS` / `CHUNK_OVERLAP_SECONDS` | 600 / 5 | |
+| `MAX_EPISODE_MINUTES` | 240 | |
+| `MAX_STT_MINUTES_PER_DAY` | 600 | Per UTC day |
+| `MAX_CONCURRENT_JOBS` | 2 | Episodes processed at once |
+| `MAX_DOWNLOAD_MB` | 1500 | |
+| `KEEP_AUDIO` | false | Keep the original download in `/data/audio/<id>/` |
+| `PORT` | 8080 | Listening port. In the Home Assistant add-on, change the host port under **Configuration → Network** instead |
+| `ALLOW_PRIVATE_URLS` | false | Allow fetching private/LAN addresses (see below) |
+| `RATE_LIMIT_PER_MINUTE` | 60 | Per credential |
+| `LOG_LEVEL` | info | JSON logs; never include secrets or transcript text |
 
 ### Option A: Docker Compose
 
 ```sh
 git clone https://github.com/jeremy8883/transcribe-me && cd transcribe-me
-cp .env.example .env   # fill in API_KEY, PUBLIC_URL, OAUTH_PASSWORD and STT_API_KEY
+cp .env.example .env   # fill in PUBLIC_URL, OAUTH_PASSWORD and STT_API_KEY
 docker compose up -d --build
 curl http://127.0.0.1:8080/healthz      # {"ok":true}
 ```
@@ -47,7 +66,7 @@ Data (SQLite DB, temporary audio) lives in `./data`, mounted at `/data`.
 The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. To set up, go to your HA admin, then:
 
 1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
-2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
+2. Install **Transcribe Me**. In its **Configuration** tab, set `public_url`, `oauth_password` and `stt_api_key`, then start it.
 3. It listens on host port **8787** by default, or change it in the add-on's **Configuration → Network** section.
 
 Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
@@ -87,32 +106,6 @@ Speech-to-text calls will costs money. Publisher transcripts and cache hits are 
 | OpenAI `whisper-1` | ~$0.36 | $0.006/min |
 
 Groq bills each request for at least 10 s; at 10-minute chunks that's negligible. With the default `MAX_STT_MINUTES_PER_DAY=600` (10 hours), the worst case on Groq is about **$1.10/day**.
-
-## Configuration
-
-Everything is set through environment variables (see `.env.example`).
-
-| Variable | Default | |
-|---|---|---|
-| `API_KEY` | required | ≥ 32 chars |
-| `PUBLIC_URL` | empty | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. With `OAUTH_PASSWORD`, enables OAuth |
-| `OAUTH_PASSWORD` | empty | ≥ 12 chars; typed on the OAuth sign-in page |
-| `PATH_TOKEN` | empty | Optional alternative to OAuth for agents that can't send headers. Setting this will make the the connector URL be `https://<host>/mcp/<PATH_TOKEN>`, so anyone with that URL can use the server. Leave empty to turn it off. ≥ 32 chars, must be URL-safe. |
-| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint |
-| `STT_API_KEY` | empty | Empty disables STT |
-| `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
-| `STT_CONCURRENCY` | 8 | Parallel chunk uploads, shared across all jobs |
-| `STT_AUDIO_FORMAT` | `mp3` | `mp3` (32 kbps) or `opus` (24 kbps), mono 16 kHz |
-| `CHUNK_SECONDS` / `CHUNK_OVERLAP_SECONDS` | 600 / 5 | |
-| `MAX_EPISODE_MINUTES` | 240 | |
-| `MAX_STT_MINUTES_PER_DAY` | 600 | Per UTC day |
-| `MAX_CONCURRENT_JOBS` | 2 | Episodes processed at once |
-| `MAX_DOWNLOAD_MB` | 1500 | |
-| `KEEP_AUDIO` | false | Keep the original download in `/data/audio/<id>/` |
-| `PORT` | 8080 | Listening port. In the Home Assistant add-on, change the host port under **Configuration → Network** instead |
-| `ALLOW_PRIVATE_URLS` | false | Allow fetching private/LAN addresses (see below) |
-| `RATE_LIMIT_PER_MINUTE` | 60 | Per credential |
-| `LOG_LEVEL` | info | JSON logs; never include secrets or transcript text |
 
 ## How it works
 
@@ -168,6 +161,7 @@ src/
   stt/                    OpenAI-compatible STT client with retries
 tests/                    vitest; fixtures/ are recorded Apple/Spotify/iTunes/RSS responses
 scripts/smoke.ts          calls every tool against a running server
+scripts/oauthLogin.ts     signs in without a browser (used by the smoke test and tests)
 homeassistant/            Home Assistant add-on manifest (pulls the prebuilt image)
 .github/workflows/        tests, then builds + publishes the multi-arch image to ghcr.io
 ```
@@ -184,7 +178,10 @@ Pushes without a version bump only update the `:latest` and `:sha-*` tags, which
 
 ```sh
 pnpm install
-MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke                 # read-only tools
-MCP_URL=https://transcribe.example.com/mcp API_KEY=<API_KEY> pnpm smoke --transcribe    # also transcribes (may cost STT credits)
-pnpm smoke --url <episode link> --transcribe --delete                                    # pick an episode; delete afterwards
+export MCP_URL=https://transcribe.example.com/mcp OAUTH_PASSWORD=<your password>
+pnpm smoke                                              # read-only tools
+pnpm smoke --transcribe                                 # also transcribes (may cost STT credits)
+pnpm smoke --url <episode link> --transcribe --delete   # pick an episode; delete afterwards
 ```
+
+The smoke test signs in with `OAUTH_PASSWORD` like any other agent.

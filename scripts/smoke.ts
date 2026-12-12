@@ -1,8 +1,9 @@
 /**
  * Smoke test: call every tool against a running server.
  *
- *   MCP_URL=https://transcribe.example.com/mcp API_KEY=... pnpm smoke
- *   MCP_URL=https://transcribe.example.com/mcp/<PATH_TOKEN> pnpm smoke
+ *   MCP_URL=https://transcribe.example.com/mcp OAUTH_PASSWORD=... pnpm smoke
+ *
+ * It signs in with OAUTH_PASSWORD like any other client (it shows up as "transcribe-me smoke test").
  *
  * Options:
  *   --url <episode link>   episode to use (default: a recent Hard Fork episode on Apple Podcasts)
@@ -11,6 +12,7 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { passwordLogin } from './oauthLogin.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
@@ -20,14 +22,16 @@ const opt = (name: string) => {
 };
 
 const mcpUrl = process.env.MCP_URL;
-if (!mcpUrl) {
-  console.error('Set MCP_URL (and API_KEY unless the URL contains the path token).');
+const password = process.env.OAUTH_PASSWORD;
+if (!mcpUrl || !password) {
+  console.error('Set MCP_URL (e.g. https://transcribe.example.com/mcp) and OAUTH_PASSWORD.');
   process.exit(2);
 }
 const episodeUrl = opt('url') ?? 'https://podcasts.apple.com/us/podcast/hard-fork/id1528594034';
 
 const client = new Client({ name: 'transcribe-me-smoke', version: '1.0.0' });
-const headers: Record<string, string> = process.env.API_KEY ? { authorization: `Bearer ${process.env.API_KEY}` } : {};
+const { accessToken } = await passwordLogin(mcpUrl, password, { clientName: 'transcribe-me smoke test' });
+const headers = { authorization: `Bearer ${accessToken}` };
 await client.connect(new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers } }));
 
 let failures = 0;

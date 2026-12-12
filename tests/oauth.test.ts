@@ -7,9 +7,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { UnauthorizedError, type OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import { createApp } from '../src/app.ts';
-import { loadConfig } from '../src/config.ts';
 import { MAX_FAILED_LOGINS, SqliteOAuthProvider } from '../src/oauth/provider.ts';
-import { API_KEY, listen, tempDir } from './helpers.ts';
+import { listen, tempDir } from './helpers.ts';
 
 const PUBLIC_URL = new URL('https://transcribe.example');
 const PASSWORD = 'correct horse battery staple';
@@ -29,7 +28,7 @@ let db: Database.Database;
 function start(password = PASSWORD) {
   db = new Database(dbPath);
   const provider = new SqliteOAuthProvider({ db, password, resourceUrl: new URL('/mcp', PUBLIC_URL) });
-  return createApp({ apiKey: API_KEY, rateLimitPerMinute: 1000, createMcpServer: tinyServer, oauth: { provider, publicUrl: PUBLIC_URL } });
+  return createApp({ rateLimitPerMinute: 1000, createMcpServer: tinyServer, oauth: { provider, publicUrl: PUBLIC_URL } });
 }
 
 beforeEach(async () => {
@@ -219,9 +218,8 @@ describe('OAuth sign-in', () => {
     expect(await res.text()).toContain('expired');
   });
 
-  it('rejects made-up access tokens but still accepts the API key', async () => {
+  it('rejects made-up access tokens', async () => {
     expect((await callMcp('tm_at_' + 'x'.repeat(43))).status).toBe(401);
-    expect((await callMcp(API_KEY)).status).toBe(200);
   });
 
   it('keeps tokens across restarts, and signs everyone out when the password changes', async () => {
@@ -246,26 +244,6 @@ describe('OAuth sign-in', () => {
   });
 });
 
-describe('OAuth config', () => {
-  const env = { API_KEY };
-  it('is off by default and PATH_TOKEN is optional', () => {
-    const c = loadConfig(env);
-    expect(c.OAUTH_PASSWORD).toBeUndefined();
-    expect(c.PATH_TOKEN).toBeUndefined();
-    expect(loadConfig({ ...env, PATH_TOKEN: '' }).PATH_TOKEN).toBeUndefined();
-  });
-  it('needs PUBLIC_URL and OAUTH_PASSWORD together', () => {
-    expect(() => loadConfig({ ...env, OAUTH_PASSWORD: PASSWORD })).toThrow(/PUBLIC_URL is required/);
-    expect(() => loadConfig({ ...env, PUBLIC_URL: 'https://t.example' })).toThrow(/OAUTH_PASSWORD is required/);
-    expect(loadConfig({ ...env, PUBLIC_URL: 'https://t.example', OAUTH_PASSWORD: PASSWORD }).PUBLIC_URL?.origin).toBe('https://t.example');
-  });
-  it('requires an https origin and a reasonable password', () => {
-    expect(() => loadConfig({ ...env, PUBLIC_URL: 'http://t.example', OAUTH_PASSWORD: PASSWORD })).toThrow(/https/);
-    expect(() => loadConfig({ ...env, PUBLIC_URL: 'https://t.example/mcp', OAUTH_PASSWORD: PASSWORD })).toThrow(/just the origin/);
-    expect(() => loadConfig({ ...env, PUBLIC_URL: 'https://t.example', OAUTH_PASSWORD: 'short' })).toThrow(/at least 12/);
-  });
-});
-
 describe('OAuth with the MCP SDK client', () => {
   it('discovers, registers, signs in and calls a tool the way a real MCP client does', async () => {
     // The issuer has to be the address the client actually reaches, so use a fixed local port.
@@ -273,7 +251,7 @@ describe('OAuth with the MCP SDK client', () => {
     const publicUrl = new URL(`http://127.0.0.1:${port}`);
     const db2 = new Database(join(tempDir(), 'sdk.sqlite'));
     const provider = new SqliteOAuthProvider({ db: db2, password: PASSWORD, resourceUrl: new URL('/mcp', publicUrl) });
-    const app = createApp({ apiKey: API_KEY, rateLimitPerMinute: 1000, createMcpServer: tinyServer, oauth: { provider, publicUrl } });
+    const app = createApp({ rateLimitPerMinute: 1000, createMcpServer: tinyServer, oauth: { provider, publicUrl } });
     const server = await new Promise<import('node:http').Server>((r) => {
       const s = app.listen(port, '127.0.0.1', () => r(s));
     });

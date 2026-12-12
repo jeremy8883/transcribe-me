@@ -5,7 +5,7 @@
 # To release: bump `version` here, push to master, wait for the "Build image"
 # workflow to go green, then update the add-on in Home Assistant.
 name: Transcribe Me
-version: "1.3.1"
+version: "2.0.0"
 slug: transcribe_me
 description: Podcast transcription MCP server for Claude
 url: https://github.com/jeremy8883/transcribe-me
@@ -23,16 +23,13 @@ ports:
 ports_description:
   8080/tcp: MCP server (point the Cloudflare tunnel here)
 # Each option becomes the upper-case environment variable of the same name.
-# See the README for what they do. Set public_url and oauth_password to enable
-# OAuth sign-in. They default to "" so they show in the Configuration tab; options
-# without a default are hidden behind "Show unused optional configuration options".
-# public_url is `str?` because Home Assistant rejects "" for `url`; the server
-# validates it on startup.
+# See the README for what they do. public_url and oauth_password are required;
+# they default to "" so they show in the Configuration tab (the server refuses to
+# start until they're set). public_url is `str` because Home Assistant rejects ""
+# for `url`; the server validates it on startup.
 options:
-  api_key: ""
   public_url: ""
   oauth_password: ""
-  path_token: ""
   stt_api_key: ""
   stt_base_url: https://api.groq.com/openai/v1
   stt_model: whisper-large-v3
@@ -42,10 +39,8 @@ options:
   keep_audio: false
   log_level: info
 schema:
-  api_key: password
-  path_token: password?
-  public_url: str?
-  oauth_password: password?
+  public_url: str
+  oauth_password: password
   stt_api_key: password?
   stt_base_url: url
   stt_model: str

@@ -7,7 +7,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { loadConfig, type Config } from '../src/config.ts';
 import { buildRuntime, type Runtime } from '../src/runtime.ts';
 import { run } from '../src/audio/ffmpeg.ts';
-import { API_KEY, PATH_TOKEN, listen, tempDir } from './helpers.ts';
+import { AUTH_ENV, OAUTH_PASSWORD, listen, tempDir } from './helpers.ts';
+import { passwordLogin } from '../scripts/oauthLogin.ts';
 import { startFakeStt } from './fakeStt.ts';
 
 const media = tempDir('media-');
@@ -60,8 +61,7 @@ afterAll(async () => {
 
 function config(overrides: Record<string, string> = {}): Config {
   return loadConfig({
-    API_KEY,
-    PATH_TOKEN,
+    ...AUTH_ENV,
     DATA_DIR: tempDir('data-'),
     STT_BASE_URL: fake.baseUrl,
     STT_API_KEY: 'sk-fake',
@@ -79,7 +79,10 @@ async function startServer(cfg: Config) {
   const rt = buildRuntime(cfg);
   const srv = await listen(rt.app);
   const client = new Client({ name: 'it', version: '0' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${srv.url}/mcp/${PATH_TOKEN}`)));
+  const { accessToken } = await passwordLogin(srv.url, OAUTH_PASSWORD);
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${srv.url}/mcp`), { requestInit: { headers: { authorization: `Bearer ${accessToken}` } } }),
+  );
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const r = await client.callTool({ name, arguments: args });
     return { text: (r.content as { text: string }[])[0]!.text, isError: !!r.isError };

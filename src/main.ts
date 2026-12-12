@@ -18,8 +18,7 @@ function main() {
   const recovered = rt.service.recover();
   if (recovered) log.info({ count: recovered }, 're-queued unfinished jobs');
   if (!config.STT_API_KEY) log.warn('STT_API_KEY is not set: only publisher transcripts will work');
-  const auth = ['api_key', config.PATH_TOKEN && 'path_token', config.OAUTH_PASSWORD && 'oauth'].filter(Boolean);
-  log.info({ auth, publicUrl: config.PUBLIC_URL?.origin }, 'auth methods enabled');
+  log.info({ mcpUrl: new URL('/mcp', config.PUBLIC_URL).href }, 'OAuth enabled; connect agents to this URL');
 
   const server = rt.app.listen(config.PORT, config.HOST, () => {
     log.info({ host: config.HOST, port: config.PORT, sttModel: config.STT_MODEL, sttHost: new URL(config.STT_BASE_URL).host }, 'listening');

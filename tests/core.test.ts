@@ -4,39 +4,41 @@ import { loadConfig } from '../src/config.ts';
 import { TokenBucketLimiter } from '../src/ratelimit.ts';
 import { Store, toFtsQuery } from '../src/db.ts';
 import { redactPath } from '../src/log.ts';
-import { API_KEY, PATH_TOKEN, tempDir } from './helpers.ts';
+import { AUTH_ENV, OAUTH_PASSWORD, tempDir } from './helpers.ts';
 
 describe('config', () => {
   it('applies defaults', () => {
-    const c = loadConfig({ API_KEY, PATH_TOKEN });
+    const c = loadConfig(AUTH_ENV);
     expect(c.STT_BASE_URL).toBe('https://api.groq.com/openai/v1');
     expect(c.STT_MODEL).toBe('whisper-large-v3');
     expect(c.MAX_EPISODE_MINUTES).toBe(240);
     expect(c.KEEP_AUDIO).toBe(false);
   });
 
-  it('rejects short secrets without echoing them', () => {
-    expect(() => loadConfig({ API_KEY: 'short-secret-value', PATH_TOKEN })).toThrow(/API_KEY/);
+  it('rejects a short password without echoing it', () => {
+    expect(() => loadConfig({ ...AUTH_ENV, OAUTH_PASSWORD: 'short-pw' })).toThrow(/at least 12/);
     try {
-      loadConfig({ API_KEY: 'short-secret-value', PATH_TOKEN });
+      loadConfig({ ...AUTH_ENV, OAUTH_PASSWORD: 'short-pw' });
     } catch (e) {
-      expect(String(e)).not.toContain('short-secret-value');
+      expect(String(e)).not.toContain('short-pw');
     }
   });
 
-  it('says where to set missing secrets', () => {
-    expect(() => loadConfig({})).toThrow(/API_KEY is required\. Set it in \.env, or as api_key in the Home Assistant add-on's Configuration tab/);
+  it('says where to set missing settings, including empty ones from Home Assistant', () => {
+    expect(() => loadConfig({})).toThrow(/PUBLIC_URL is required\. Set it in \.env, or as public_url in the Home Assistant add-on's Configuration tab/);
+    expect(() => loadConfig({ PUBLIC_URL: '', OAUTH_PASSWORD: '' })).toThrow(/OAUTH_PASSWORD is required/);
   });
 
-  it('rejects identical secrets and non-url-safe path tokens', () => {
-    expect(() => loadConfig({ API_KEY, PATH_TOKEN: API_KEY })).toThrow(/different/);
-    expect(() => loadConfig({ API_KEY, PATH_TOKEN: 'a/b'.repeat(20) })).toThrow(/URL-safe/);
+  it('requires an https origin', () => {
+    expect(() => loadConfig({ OAUTH_PASSWORD, PUBLIC_URL: 'http://t.example' })).toThrow(/https/);
+    expect(() => loadConfig({ OAUTH_PASSWORD, PUBLIC_URL: 'https://t.example/mcp' })).toThrow(/just the origin/);
+    expect(loadConfig({ OAUTH_PASSWORD, PUBLIC_URL: 'http://localhost:8080' }).PUBLIC_URL.origin).toBe('http://localhost:8080');
   });
 });
 
 describe('redactPath', () => {
-  it('hides the path token', () => {
-    expect(redactPath(`/mcp/${PATH_TOKEN}`)).toBe('/mcp/:token');
+  it('hides anything after /mcp/ (old path-token URLs)', () => {
+    expect(redactPath('/mcp/0123456789abcdef0123456789abcdef')).toBe('/mcp/:token');
     expect(redactPath('/mcp')).toBe('/mcp');
     expect(redactPath('/healthz')).toBe('/healthz');
   });

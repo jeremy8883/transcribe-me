@@ -4,7 +4,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../src/app.ts';
 import { safeEqual } from '../src/auth.ts';
-import { API_KEY, PATH_TOKEN, listen } from './helpers.ts';
+import { passwordLogin } from '../scripts/oauthLogin.ts';
+import { OAUTH_PASSWORD, listen, testOAuth } from './helpers.ts';
 
 function tinyServer() {
   const s = new McpServer({ name: 'test', version: '0' });
@@ -14,10 +15,12 @@ function tinyServer() {
 
 let base: string;
 let close: () => Promise<void>;
+let token: string;
 
 beforeAll(async () => {
-  const app = createApp({ apiKey: API_KEY, pathToken: PATH_TOKEN, rateLimitPerMinute: 1000, createMcpServer: tinyServer });
+  const app = createApp({ rateLimitPerMinute: 1000, createMcpServer: tinyServer, oauth: testOAuth() });
   ({ url: base, close } = await listen(app));
+  token = (await passwordLogin(base, OAUTH_PASSWORD)).accessToken;
 });
 afterAll(() => close());
 
@@ -34,14 +37,6 @@ const post = (path: string, headers: Record<string, string> = {}) =>
     body: initBody,
   });
 
-async function callPing(url: string, headers?: Record<string, string>) {
-  const client = new Client({ name: 't', version: '0' });
-  await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers } }));
-  const res = await client.callTool({ name: 'ping', arguments: {} });
-  await client.close();
-  return (res.content as { text: string }[])[0]!.text;
-}
-
 describe('auth middleware', () => {
   it('healthz needs no auth and reveals nothing', async () => {
     const res = await fetch(base + '/healthz');
@@ -50,45 +45,41 @@ describe('auth middleware', () => {
     expect(res.headers.get('x-powered-by')).toBeNull();
   });
 
-  it('rejects requests with no credentials', async () => {
+  it('rejects requests with no credentials and says where to sign in', async () => {
     const res = await post('/mcp');
     expect(res.status).toBe(401);
-    expect(res.headers.get('www-authenticate')).toMatch(/^Bearer/);
+    const header = res.headers.get('www-authenticate')!;
+    expect(header).toMatch(/^Bearer /);
+    expect(header).toContain('resource_metadata="https://transcribe.example/.well-known/oauth-protected-resource/mcp"');
+    expect(header).not.toContain('invalid_token');
   });
 
-  it('rejects a wrong bearer token', async () => {
-    expect((await post('/mcp', { authorization: 'Bearer nope' })).status).toBe(401);
-    expect((await post('/mcp', { authorization: `Bearer ${API_KEY}x` })).status).toBe(401);
+  it('rejects wrong or tampered tokens with invalid_token', async () => {
+    for (const bad of ['nope', `${token}x`, token.slice(0, -1)]) {
+      const res = await post('/mcp', { authorization: `Bearer ${bad}` });
+      expect(res.status).toBe(401);
+      expect(res.headers.get('www-authenticate')).toContain('error="invalid_token"');
+    }
   });
 
   it('rejects non-bearer auth schemes', async () => {
-    expect((await post('/mcp', { authorization: `Basic ${API_KEY}` })).status).toBe(401);
+    expect((await post('/mcp', { authorization: `Basic ${token}` })).status).toBe(401);
   });
 
-  it('rejects a wrong path token', async () => {
-    expect((await post('/mcp/wrong')).status).toBe(401);
-    expect((await post(`/mcp/${PATH_TOKEN.slice(0, -1)}`)).status).toBe(401);
+  it('no longer serves the old /mcp/<secret> path', async () => {
+    expect((await post(`/mcp/${'a'.repeat(64)}`)).status).toBe(404);
   });
 
-  it('does not accept the API key as a path token or vice versa', async () => {
-    expect((await post(`/mcp/${API_KEY}`)).status).toBe(401);
-    expect((await post('/mcp', { authorization: `Bearer ${PATH_TOKEN}` })).status).toBe(401);
+  it('accepts a valid access token end to end', async () => {
+    const client = new Client({ name: 't', version: '0' });
+    await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+    const res = await client.callTool({ name: 'ping', arguments: {} });
+    await client.close();
+    expect((res.content as { text: string }[])[0]!.text).toBe('pong');
   });
 
-  it('rejects a wrong bearer even with a correct path token', async () => {
-    expect((await post(`/mcp/${PATH_TOKEN}`, { authorization: 'Bearer wrong' })).status).toBe(401);
-  });
-
-  it('accepts a valid bearer token end to end', async () => {
-    expect(await callPing(base + '/mcp', { authorization: `Bearer ${API_KEY}` })).toBe('pong');
-  });
-
-  it('accepts a valid path token end to end', async () => {
-    expect(await callPing(`${base}/mcp/${PATH_TOKEN}`)).toBe('pong');
-  });
-
-  it('returns 405 for GET on an authenticated MCP endpoint', async () => {
-    const res = await fetch(`${base}/mcp/${PATH_TOKEN}`, { headers: { accept: 'text/event-stream' } });
+  it('returns 405 for GET on the MCP endpoint', async () => {
+    const res = await fetch(`${base}/mcp`, { headers: { accept: 'text/event-stream', authorization: `Bearer ${token}` } });
     expect(res.status).toBe(405);
   });
 
@@ -107,13 +98,14 @@ describe('safeEqual', () => {
 
 describe('rate limiting', () => {
   it('returns 429 with Retry-After once the bucket is empty', async () => {
-    const app = createApp({ apiKey: API_KEY, pathToken: PATH_TOKEN, rateLimitPerMinute: 2, createMcpServer: tinyServer });
+    const app = createApp({ rateLimitPerMinute: 2, createMcpServer: tinyServer, oauth: testOAuth() });
     const srv = await listen(app);
     try {
+      const { accessToken } = await passwordLogin(srv.url, OAUTH_PASSWORD);
       const go = () =>
         fetch(srv.url + '/mcp', {
           method: 'POST',
-          headers: { authorization: `Bearer ${API_KEY}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
           body: initBody,
         });
       expect((await go()).status).toBe(200);

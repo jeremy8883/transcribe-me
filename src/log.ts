@@ -32,7 +32,10 @@ export function setLogLevel(level: string): void {
   log = makeLogger(level);
 }
 
-/** Replace the secret path token with a placeholder so it can never reach logs. */
+/**
+ * Replace anything after /mcp/ with a placeholder. Older versions put a secret in that position
+ * (/mcp/<PATH_TOKEN>); an old connector still using it must not leak it into the logs.
+ */
 export function redactPath(path: string): string {
   return path.replace(/^\/mcp\/[^/?]+/, '/mcp/:token');
 }
