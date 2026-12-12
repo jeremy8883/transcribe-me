@@ -92,18 +92,12 @@ Groq bills each request for at least 10 s; at 10-minute chunks that's negligible
 
 Everything is set through environment variables (see `.env.example`).
 
-Generate `API_KEY` (and `PATH_TOKEN`, if you use it) with:
-
-```sh
-openssl rand -hex 32
-```
-
 | Variable | Default | |
 |---|---|---|
 | `API_KEY` | required | ≥ 32 chars |
 | `PUBLIC_URL` | empty | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. With `OAUTH_PASSWORD`, enables OAuth |
 | `OAUTH_PASSWORD` | empty | ≥ 12 chars; typed on the OAuth sign-in page |
-| `PATH_TOKEN` | empty | Optional; ≥ 32 chars, URL-safe, different from `API_KEY` |
+| `PATH_TOKEN` | empty | Optional alternative to OAuth for agents that can't send headers. Setting this will make the the connector URL be `https://<host>/mcp/<PATH_TOKEN>`, so anyone with that URL can use the server. Leave empty to turn it off. ≥ 32 chars, must be URL-safe. |
 | `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint |
 | `STT_API_KEY` | empty | Empty disables STT |
 | `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
