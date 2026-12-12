@@ -20,11 +20,7 @@ This is a personal project, and is primarily vibe coded.
 
 ## Setup
 
-You'll need:
-
-You can run the server either with **Docker Compose** or as a **Home Assistant add-on**.
-
-## Configuration
+### Configuration
 
 Everything is set through environment variables (see `.env.example`). In the Home Assistant add-on, the same settings are in the **Configuration** tab, in lower case (`PUBLIC_URL` → `public_url`).
 
