@@ -114,15 +114,18 @@ Everything is set through environment variables (see `.env.example`):
 | `RATE_LIMIT_PER_MINUTE` | 60 | Per credential |
 | `LOG_LEVEL` | info | JSON logs; never include secrets or transcript text |
 
-## How link resolution works
+## How it works
 
-Before making a slow and expensive STT call, the MCP server will try its best to find a transcription that's already available. Here is what it tries:
+When you share an episode link, the server:
 
-- **Apple Podcasts:** iTunes Lookup API → feed URL → match the episode by GUID. If the episode has dropped out of the feed, falls back to Apple's own copy of the audio URL.
-- **Spotify:** reads the episode title, show name, date and duration from the page's meta tags → finds the show via the iTunes Search API → fuzzy-matches the episode by title (± date). If the show isn't in Apple's directory, it's reported as a likely **Spotify exclusive**. If the show is found but the episode isn't, the result says so and suggests `list_episodes`.
-- **Pocket Casts:** follows the `pca.st` redirect and reads the show and episode slugs from the `pocketcasts.com/podcast/<show>/<uuid>/<episode>/<uuid>` URL, plus the page's meta tags or RSS link if it can be read (Pocket Casts often returns 403 to non-browser clients). Then resolves like Spotify.
-- **RSS feed:** a feed is a whole show, not one episode, so the agent first lists the episodes (`list_episodes`), then transcribes the one you asked for, e.g. "the latest" or "the one about X" (`transcribe(feed_url, episode_guid)`).
-- **Direct audio:** transcribed as-is, with no metadata.
+1. **Finds the episode** from the link:
+   - **Apple Podcasts:** looks up the show's RSS feed in Apple's directory and finds the episode in it.
+   - **Spotify:** reads the episode and show names from the page, finds the same show in Apple's directory, and matches the episode by title and date. Spotify exclusives can't be transcribed, because their audio isn't published anywhere else.
+   - **Pocket Casts:** reads the show and episode names from the link, then matches them the same way as Spotify.
+   - **A direct audio link** (e.g. an `.mp3`): uses it as-is.
+2. **Uses the publisher's own transcript** if the feed includes one. That's free and instant.
+3. **Otherwise transcribes the audio:** it downloads it, splits it into 10-minute chunks, transcribes them in parallel, and stitches them back together with timestamps.
+4. **Saves the transcript,** so asking about the same episode again costs nothing.
 
 ## Network safety
 
