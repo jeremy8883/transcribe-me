@@ -1,6 +1,6 @@
 # transcribe-me
 
-A self-hosted, single-user remote MCP server for podcast transcription. It allows you to share a podcast link with your agent, so it can get a full timestamped transcript. Your agent can then do its own analysis, such as summarising key points, etc
+A self-hosted, single-user remote MCP server for transcribing podcasts and audio files. Share a podcast episode link or a direct link to an audio or video file (MP3, MP4, and similar) with your agent, and it can get a full timestamped transcript. Your agent can then do its own analysis, such as summarising key points, etc.
 
 It finds the transcription where possible, and uses whisper STT as a fallback.
 
@@ -132,7 +132,26 @@ Everything the server fetches comes from a tool call, or from a feed or page a t
 - redirects to any of the above (every hop is checked);
 - public-looking names whose DNS answer is a private address (checked when connecting, so a name can't change its answer between checks).
 
-The STT endpoint isn't restricted, since you configure it yourself; it can be a local Whisper server. If you host feeds on your own network, set `ALLOW_PRIVATE_URLS=true`.
+The `STT_BASE_URL` isn't restricted, since you configure it yourself; it can be a local Whisper server.
+
+If you host feeds on your own network, you can set `ALLOW_PRIVATE_URLS=true`, however it is not recommended.
+
+## What's supported
+
+**Supported:**
+
+- Podcast episode links from Apple Podcasts, Spotify and Pocket Casts
+- Direct links to audio files: MP3, M4A, AAC, OGG, Opus, WAV, FLAC
+- Direct links to video files (MP4, WebM); only the soundtrack is transcribed
+- Episodes up to 4 hours (`MAX_EPISODE_MINUTES`) and 1.5 GB (`MAX_DOWNLOAD_MB`)
+
+**Not supported:**
+
+- Spotify exclusives, since their audio isn't published anywhere else
+- Live streams and internet radio
+- Streaming playlists (`.m3u8` / HLS, DASH)
+- Pages with an embedded player (YouTube, Vimeo, etc.). You need to give it the media file's URL instead
+- Anything on your own network, unless `ALLOW_PRIVATE_URLS` is set (see [Network safety](#network-safety))
 
 ## Development
 
