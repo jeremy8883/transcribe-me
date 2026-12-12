@@ -125,11 +125,11 @@ When you share an episode link, the server:
    - **A direct audio link** (e.g. an `.mp3`): uses it as-is.
 2. **Uses the publisher's own transcript** if the feed includes one. That's free and instant.
 3. **Otherwise transcribes the audio:** it downloads it, splits it into 10-minute chunks, transcribes them in parallel, and stitches them back together with timestamps.
-4. **Saves the transcript,** so asking about the same episode again costs nothing.
+4. **Saves the transcript locally,** so asking about the same episode again costs nothing.
 
 ## Network safety
 
-Everything the server fetches comes from a tool call, or from a feed or page a tool call pointed at. So it only fetches public internet addresses. It refuses:
+Everything the server fetches comes from a tool call, or from a feed or page a tool call pointed at. It only fetches public internet addresses. It will refuse:
 
 - private, loopback, link-local and other non-public IP addresses (IPv4 and IPv6), including IPv4 addresses hidden inside IPv6 ones;
 - local hostnames: single-label names like `homeassistant`, and `.local`, `.lan`, `.home`, `.internal`, `.home.arpa`, `.localhost`;
