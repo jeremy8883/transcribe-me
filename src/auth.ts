@@ -6,17 +6,8 @@ import type { NextFunction, Request, Response } from 'express';
  * request (returns a Principal), positively rejects it (returns 'reject'), or abstains (null).
  * The first non-null answer wins; if every authenticator abstains, the request gets a 401.
  *
- * TODO(oauth): add an OAuthAuthenticator here that validates access tokens issued by an
- * OAuth 2.1 authorization server (PKCE + dynamic client registration, single-user,
- * password-gated /authorize page). The MCP SDK ships Express helpers for this
- * (`mcpAuthRouter` and `requireBearerAuth` in `@modelcontextprotocol/sdk/server/auth/*`):
- *   1. Implement OAuthServerProvider backed by the SQLite store (clients, codes, tokens).
- *   2. Mount mcpAuthRouter(...) in app.ts before the /mcp routes; it serves
- *      /.well-known/oauth-authorization-server, /authorize, /token, /register.
- *   3. Serve /.well-known/oauth-protected-resource and point the 401's
- *      WWW-Authenticate header at it (see `unauthorized()` below).
- *   4. Put the OAuth authenticator before BearerApiKeyAuthenticator, which can stay as-is
- *      (an API key is just a different kind of bearer token).
+ * OAuth access tokens (see src/oauth/) are checked by OAuthAccessTokenAuthenticator, which runs
+ * before the API-key check; both arrive as `Authorization: Bearer ...`.
  */
 export interface Principal {
   /** Stable id for the credential, used as the rate-limit key. Never contains the secret. */
@@ -52,6 +43,28 @@ export class BearerApiKeyAuthenticator implements Authenticator {
   }
 }
 
+/** Anything that can look up an OAuth access token (implemented by SqliteOAuthProvider). */
+export interface AccessTokenLookup {
+  lookupAccessToken(token: string): { clientId: string } | null;
+}
+
+/** Recognises our OAuth access tokens by their prefix; other bearer tokens are left to the API-key check. */
+export class OAuthAccessTokenAuthenticator implements Authenticator {
+  private readonly tokens: AccessTokenLookup;
+  private readonly prefix: string;
+  constructor(tokens: AccessTokenLookup, prefix: string) {
+    this.tokens = tokens;
+    this.prefix = prefix;
+  }
+
+  authenticate(req: Request): AuthDecision {
+    const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization?.trim() ?? '');
+    if (!match || !match[1]!.startsWith(this.prefix)) return null;
+    const info = this.tokens.lookupAccessToken(match[1]!);
+    return info ? { id: `oauth:${info.clientId}`, method: 'oauth' } : 'reject';
+  }
+}
+
 /** Matches the `:token` route param on /mcp/:token (for clients that cannot send headers). */
 export class PathTokenAuthenticator implements Authenticator {
   private readonly pathToken: string;
@@ -75,22 +88,24 @@ declare global {
   }
 }
 
-function unauthorized(res: Response): void {
-  // TODO(oauth): add `resource_metadata="<origin>/.well-known/oauth-protected-resource"` so clients can discover OAuth.
-  res.setHeader('WWW-Authenticate', 'Bearer realm="transcribe-me"');
+function unauthorized(res: Response, resourceMetadataUrl?: string): void {
+  // resource_metadata is how MCP clients discover that they can sign in with OAuth.
+  const discovery = resourceMetadataUrl ? `, resource_metadata="${resourceMetadataUrl}"` : '';
+  res.setHeader('WWW-Authenticate', `Bearer realm="transcribe-me"${discovery}`);
   res.status(401).json({ error: 'unauthorized' });
 }
 
-export function requireAuth(authenticators: Authenticator[]) {
+export function requireAuth(authenticators: Authenticator[], opts: { resourceMetadataUrl?: string } = {}) {
+  const deny = (res: Response) => unauthorized(res, opts.resourceMetadataUrl);
   return (req: Request, res: Response, next: NextFunction): void => {
     for (const a of authenticators) {
       const decision = a.authenticate(req);
-      if (decision === 'reject') return unauthorized(res);
+      if (decision === 'reject') return deny(res);
       if (decision) {
         req.principal = decision;
         return next();
       }
     }
-    unauthorized(res);
+    deny(res);
   };
 }

@@ -20,9 +20,13 @@ This is a personal project, and is primarily vibe coded.
 
 ## Setup
 
-You'll also need an STT API key ([Groq](https://console.groq.com/keys) by default). Generate the two secrets with `openssl rand -hex 32` (run it twice).
+You'll need:
 
-Treat `PATH_TOKEN` like a password. Anyone with the full `/mcp/<PATH_TOKEN>` URL can use the server. To revoke it, change it and update the connector in Claude.
+- an STT API key ([Groq](https://console.groq.com/keys) by default);
+- `API_KEY`, for Claude Code and scripts: generate it with `openssl rand -hex 32`;
+- `PUBLIC_URL` and `OAUTH_PASSWORD`, for the Claude app: the HTTPS address you'll expose it on (see [Exposing it](#exposing-it)), and a password of 12+ characters that you type once when connecting.
+
+See [Authentication](#authentication) for how these work.
 
 Run it either as a **Home Assistant add-on** or with **Docker Compose**.
 
@@ -31,7 +35,7 @@ Run it either as a **Home Assistant add-on** or with **Docker Compose**.
 The image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. Home Assistant only pulls it; nothing builds on the device.
 
 1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
-2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `path_token` and `stt_api_key`, then start it.
+2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
 3. It listens on host port **8787**. Expose that through a tunnel (see [Exposing it](#exposing-it)).
 
 Data lives in the add-on's `/data` folder and is included in Home Assistant backups.
@@ -42,7 +46,7 @@ Data lives in the add-on's `/data` folder and is included in Home Assistant back
 
 ```sh
 git clone https://github.com/jeremy8883/transcribe-me && cd transcribe-me
-cp .env.example .env   # paste in API_KEY, PATH_TOKEN and STT_API_KEY
+cp .env.example .env   # fill in API_KEY, PUBLIC_URL, OAUTH_PASSWORD and STT_API_KEY
 docker compose up -d --build
 curl http://127.0.0.1:8080/healthz      # {"ok":true}
 ```
@@ -67,11 +71,25 @@ Check it with `curl https://<your-hostname>/healthz`, which should return `{"ok"
 Custom connectors are added on the web and then sync to the mobile apps. They need a paid Claude plan.
 
 1. Go to claude.ai → **Settings → Connectors → Add custom connector**.
-2. Name: `Transcribe`. URL: `https://transcribe.example.com/mcp/<PATH_TOKEN>`
-3. Leave the OAuth Client ID/Secret fields empty, then click **Add**.
-4. In a chat, enable the connector from the tools menu. Then try: *"Transcribe this and give me the key takeaways: https://podcasts.apple.com/…"*
+2. Name: `Transcribe`. URL: `https://transcribe.example.com/mcp`
+3. Leave the OAuth Client ID/Secret fields empty, then click **Add**, then **Connect**.
+4. A sign-in page from your server opens. Enter `OAUTH_PASSWORD` and click **Allow**.
+5. In a chat, enable the connector from the tools menu. Then try: *"Transcribe this and give me the key takeaways: https://podcasts.apple.com/…"*
 
-The mobile app can't send custom headers, which is why the token is in the path.
+## Authentication
+
+| Method | Used by | How |
+|---|---|---|
+| **OAuth** (needs `PUBLIC_URL` + `OAUTH_PASSWORD`) | Claude app connectors | Claude registers itself, sends you to a sign-in page on your server, and gets short-lived tokens. |
+| **API key** (`API_KEY`) | Claude Code, scripts | `Authorization: Bearer <API_KEY>` |
+| **Path token** (`PATH_TOKEN`, optional) | Connectors, if you don't want OAuth | Connector URL `https://<host>/mcp/<PATH_TOKEN>`. Anyone with the full URL can use the server, so treat it like a password. Leave it empty to turn it off. |
+
+OAuth details:
+
+- The sign-in page shows the name the app registered with and the address it will send you back to. Only click **Allow** right after adding the connector yourself.
+- Access tokens last an hour and refresh tokens 30 days; each refresh issues a new pair and invalidates the old one. Only SHA-256 hashes of tokens are stored.
+- After 10 wrong passwords in 15 minutes, sign-in is locked for the rest of that window.
+- **Changing `OAUTH_PASSWORD` signs out every client.** Reconnect the connector afterwards.
 
 ## Adding it to Claude Code
 
@@ -109,7 +127,10 @@ Everything is set through environment variables (see `.env.example`):
 
 | Variable | Default | |
 |---|---|---|
-| `API_KEY`, `PATH_TOKEN` | required | ≥ 32 chars, must differ; `PATH_TOKEN` URL-safe |
+| `API_KEY` | required | ≥ 32 chars |
+| `PUBLIC_URL` | empty | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. With `OAUTH_PASSWORD`, enables OAuth |
+| `OAUTH_PASSWORD` | empty | ≥ 12 chars; typed on the OAuth sign-in page |
+| `PATH_TOKEN` | empty | Optional; ≥ 32 chars, URL-safe, different from `API_KEY` |
 | `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint |
 | `STT_API_KEY` | empty | Empty disables STT |
 | `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
@@ -148,7 +169,8 @@ Layout:
 src/
   main.ts, runtime.ts     entrypoint, wiring
   haOptions.ts            maps Home Assistant add-on options to env vars
-  app.ts, auth.ts         Express app, auth middleware (OAuth seam), healthz
+  app.ts, auth.ts         Express app, auth middleware, healthz
+  oauth/                  single-user OAuth 2.1 server (SQLite-backed provider, sign-in page)
   ratelimit.ts, log.ts    token-bucket limiter, JSON logging with request ids
   config.ts, db.ts        env config, SQLite + FTS5 store
   service.ts, jobs.ts     transcribe orchestration + cache + guardrails; in-process job queue
@@ -163,7 +185,3 @@ scripts/smoke.ts          calls every tool against a running server
 homeassistant/            Home Assistant add-on manifest (pulls the prebuilt image)
 .github/workflows/        tests, then builds + publishes the multi-arch image to ghcr.io
 ```
-
-### Adding OAuth later
-
-`src/auth.ts` has a chain of `Authenticator`s, with a `TODO(oauth)` describing the plan. It uses the MCP SDK's `mcpAuthRouter` (PKCE + dynamic client registration) with a single-user, password-gated `/authorize` page, adds an OAuth authenticator ahead of the API-key one, and advertises `/.well-known/oauth-protected-resource` in the 401 `WWW-Authenticate` header.
