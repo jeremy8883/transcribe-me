@@ -26,27 +26,34 @@ You can run the server either with **Docker Compose** or as a **Home Assistant a
 
 ## Configuration
 
-Everything is set through environment variables (see `.env.example`).
+Everything is set through environment variables (see `.env.example`). In the Home Assistant add-on, the same settings are in the **Configuration** tab, in lower case (`PUBLIC_URL` → `public_url`).
+
+### Required
+
+| Variable | |
+|---|---|
+| `PUBLIC_URL` | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. Agents connect to `<PUBLIC_URL>/mcp` |
+| `OAUTH_PASSWORD` | At least 12 characters. You type it on the sign-in page when you connect an agent |
+| `STT_API_KEY` | API key for your speech-to-text provider ([Groq](https://console.groq.com/keys) by default). If left empty, the server only uses transcripts that podcasts publish themselves |
+
+### Optional
 
 | Variable | Default | |
 |---|---|---|
-| `PUBLIC_URL` | required | HTTPS origin the server is reachable at, e.g. `https://transcribe.example.com`. Agents connect to `<PUBLIC_URL>/mcp` |
-| `OAUTH_PASSWORD` | required | ≥ 12 chars; typed on the sign-in page when you connect an agent |
-| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible endpoint |
-| `STT_API_KEY` | empty | Empty disables STT |
+| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible transcription API. For OpenAI, use `https://api.openai.com/v1` with `STT_MODEL=whisper-1`; Groq is a little cheaper and faster |
 | `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
-| `STT_CONCURRENCY` | 8 | Parallel chunk uploads, shared across all jobs |
-| `STT_AUDIO_FORMAT` | `mp3` | `mp3` (32 kbps) or `opus` (24 kbps), mono 16 kHz |
-| `CHUNK_SECONDS` / `CHUNK_OVERLAP_SECONDS` | 600 / 5 | |
-| `MAX_EPISODE_MINUTES` | 240 | |
-| `MAX_STT_MINUTES_PER_DAY` | 600 | Per UTC day |
+| `MAX_EPISODE_MINUTES` | 240 | Longer episodes are refused |
+| `MAX_STT_MINUTES_PER_DAY` | 600 | Daily speech-to-text budget, in minutes of audio (per UTC day) |
 | `MAX_CONCURRENT_JOBS` | 2 | Episodes processed at once |
 | `MAX_DOWNLOAD_MB` | 1500 | |
 | `KEEP_AUDIO` | false | Keep the original download in `/data/audio/<id>/` |
 | `PORT` | 8080 | Listening port. In the Home Assistant add-on, change the host port under **Configuration → Network** instead |
-| `ALLOW_PRIVATE_URLS` | false | Allow fetching private/LAN addresses (see below) |
-| `RATE_LIMIT_PER_MINUTE` | 60 | Per credential |
+| `ALLOW_PRIVATE_URLS` | false | Allow fetching private/LAN addresses (see [Network safety](#network-safety)) |
 | `LOG_LEVEL` | info | JSON logs; never include secrets or transcript text |
+| `STT_CONCURRENCY` | 8 | Parallel chunk uploads, shared across all jobs |
+| `STT_AUDIO_FORMAT` | `mp3` | `mp3` (32 kbps) or `opus` (24 kbps), mono 16 kHz |
+| `CHUNK_SECONDS` / `CHUNK_OVERLAP_SECONDS` | 600 / 5 | |
+| `RATE_LIMIT_PER_MINUTE` | 60 | MCP requests per minute, per connected agent |
 
 ### Option A: Docker Compose
 
