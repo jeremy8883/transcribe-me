@@ -32,7 +32,7 @@ Run it either as a **Home Assistant add-on** or with **Docker Compose**.
 
 ### Option A: Home Assistant OS add-on
 
-The image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. Home Assistant only pulls it; nothing builds on the device.
+The Home Assistant image is prebuilt for arm64 and amd64 and published to `ghcr.io/jeremy8883/transcribe-me`. To set up, go to your HA admin, then:
 
 1. **Settings → Apps → App store → ⋮ → Repositories**, add `https://github.com/jeremy8883/transcribe-me`.
 2. Install **Transcribe Me**. In its **Configuration** tab, set `api_key`, `public_url`, `oauth_password` and `stt_api_key`, then start it.
