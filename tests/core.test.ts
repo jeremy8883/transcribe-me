@@ -15,6 +15,20 @@ describe('config', () => {
     expect(c.KEEP_AUDIO).toBe(false);
   });
 
+  it('picks the recommended STT model when STT_MODEL is empty, and respects a pinned one', () => {
+    expect(loadConfig(AUTH_ENV).STT_MODEL).toBe('whisper-large-v3');
+    expect(loadConfig({ ...AUTH_ENV, STT_MODEL: '' }).STT_MODEL).toBe('whisper-large-v3');
+    expect(loadConfig({ ...AUTH_ENV, STT_BASE_URL: 'https://api.openai.com/v1' }).STT_MODEL).toBe('whisper-1');
+    expect(loadConfig({ ...AUTH_ENV, STT_MODEL: 'whisper-large-v3-turbo' }).STT_MODEL).toBe('whisper-large-v3-turbo');
+  });
+
+  it('asks for STT_MODEL with a provider it has no recommendation for', () => {
+    const custom = { ...AUTH_ENV, STT_BASE_URL: 'http://whisper.lan:8000/v1' };
+    expect(() => loadConfig({ ...custom, STT_API_KEY: 'k' })).toThrow(/STT_MODEL is required: there's no recommended model for whisper\.lan:8000/);
+    expect(loadConfig({ ...custom, STT_API_KEY: 'k', STT_MODEL: 'large-v3' }).STT_MODEL).toBe('large-v3');
+    expect(() => loadConfig(custom)).not.toThrow(); // STT disabled anyway
+  });
+
   it('rejects a short password without echoing it', () => {
     expect(() => loadConfig({ ...AUTH_ENV, OAUTH_PASSWORD: 'short-pw' })).toThrow(/at least 12/);
     try {

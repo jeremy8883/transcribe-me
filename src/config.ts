@@ -25,7 +25,8 @@ const schema = z.object({
 
   STT_BASE_URL: z.string().url().default('https://api.groq.com/openai/v1'),
   STT_API_KEY: z.string().default(''),
-  STT_MODEL: z.string().default('whisper-large-v3'),
+  /** Empty means "the recommended model for STT_BASE_URL" (see RECOMMENDED_STT_MODELS). */
+  STT_MODEL: z.string().default(''),
   STT_CONCURRENCY: int(8, 1),
   /** Container sent to the STT provider. mp3 works everywhere; opus is smaller but not universally accepted. */
   STT_AUDIO_FORMAT: z.enum(['mp3', 'opus']).default('mp3'),
@@ -48,6 +49,15 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema>;
 
+/**
+ * The model used when STT_MODEL is left empty, per provider host. Update these when a provider
+ * ships something better; installs that leave STT_MODEL empty pick it up on their next update.
+ */
+export const RECOMMENDED_STT_MODELS: Record<string, string> = {
+  'api.groq.com': 'whisper-large-v3',
+  'api.openai.com': 'whisper-1',
+};
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
@@ -64,5 +74,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid configuration:\n${problems}`);
   }
   const c = parsed.data;
+  if (!c.STT_MODEL) {
+    const host = new URL(c.STT_BASE_URL).host;
+    const recommended = RECOMMENDED_STT_MODELS[host];
+    if (recommended) c.STT_MODEL = recommended;
+    else if (c.STT_API_KEY) {
+      throw new Error(`Invalid configuration:\n  STT_MODEL is required: there's no recommended model for ${host}. Set it to a Whisper model that provider offers.`);
+    }
+  }
   return c;
 }

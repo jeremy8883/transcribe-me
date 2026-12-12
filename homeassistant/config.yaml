@@ -5,7 +5,7 @@
 # To release: bump `version` here, push to master, wait for the "Build image"
 # workflow to go green, then update the add-on in Home Assistant.
 name: Transcribe Me
-version: "2.0.0"
+version: "2.0.1"
 slug: transcribe_me
 description: Podcast transcription MCP server for Claude
 url: https://github.com/jeremy8883/transcribe-me
@@ -32,7 +32,7 @@ options:
   oauth_password: ""
   stt_api_key: ""
   stt_base_url: https://api.groq.com/openai/v1
-  stt_model: whisper-large-v3
+  stt_model: ""
   max_episode_minutes: 240
   max_stt_minutes_per_day: 600
   max_concurrent_jobs: 2
@@ -43,7 +43,7 @@ schema:
   oauth_password: password
   stt_api_key: password?
   stt_base_url: url
-  stt_model: str
+  stt_model: str?
   max_episode_minutes: int(1,)
   max_stt_minutes_per_day: int(0,)
   max_concurrent_jobs: int(1,)

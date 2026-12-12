@@ -40,8 +40,8 @@ Everything is set through environment variables (see `.env.example`). In the Hom
 
 | Variable | Default | |
 |---|---|---|
-| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible transcription API. For OpenAI, use `https://api.openai.com/v1` with `STT_MODEL=whisper-1`; Groq is a little cheaper and faster |
-| `STT_MODEL` | `whisper-large-v3` | Must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
+| `STT_BASE_URL` | `https://api.groq.com/openai/v1` | Any OpenAI-compatible transcription API. For OpenAI, use `https://api.openai.com/v1`; Groq is a little cheaper and faster |
+| `STT_MODEL` | empty | Leave empty for the recommended model for your provider (currently `whisper-large-v3` on Groq, `whisper-1` on OpenAI), updated with new releases. Set it to pin a model; it must support `verbose_json` segment timestamps (`gpt-4o-*-transcribe` models don't) |
 | `MAX_EPISODE_MINUTES` | 240 | Longer episodes are refused |
 | `MAX_STT_MINUTES_PER_DAY` | 600 | Daily speech-to-text budget, in minutes of audio (per UTC day) |
 | `MAX_CONCURRENT_JOBS` | 2 | Episodes processed at once |
